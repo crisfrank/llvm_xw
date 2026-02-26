@@ -142,7 +142,10 @@ public:
                  mlir::omp::IfClauseOps &result) const;
   bool processInReduction(
       mlir::Location currentLocation, mlir::omp::InReductionClauseOps &result,
-      llvm::SmallVectorImpl<const semantics::Symbol *> &outReductionSyms) const;
+      llvm::SmallVectorImpl<const semantics::Symbol *> &outReductionSyms,
+      llvm::SmallVectorImpl<const Object *> &outReductionObjs,
+      lower::SymMap &symTable,
+      ReductionValueCache *reductionVarCache = nullptr) const;
   bool processIsDevicePtr(
       lower::StatementContext &stmtCtx, mlir::omp::IsDevicePtrClauseOps &result,
       llvm::SmallVectorImpl<const semantics::Symbol *> &isDeviceSyms) const;
@@ -167,11 +170,15 @@ public:
   bool processReduction(
       mlir::Location currentLocation, mlir::omp::ReductionClauseOps &result,
       llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms,
-      llvm::DenseMap<const semantics::Symbol *, mlir::Value>
-          *reductionVarCache = nullptr) const;
+      llvm::SmallVectorImpl<const Object *> &outReductionObjs,
+      lower::SymMap &symTable,
+      ReductionValueCache *reductionVarCache = nullptr) const;
   bool processTaskReduction(
       mlir::Location currentLocation, mlir::omp::TaskReductionClauseOps &result,
-      llvm::SmallVectorImpl<const semantics::Symbol *> &outReductionSyms) const;
+      llvm::SmallVectorImpl<const semantics::Symbol *> &outReductionSyms,
+      llvm::SmallVectorImpl<const Object *> &outReductionObjs,
+      lower::SymMap &symTable,
+      ReductionValueCache *reductionVarCache = nullptr) const;
   bool processTo(llvm::SmallVectorImpl<DeclareTargetCaptureInfo> &result) const;
   bool processUseDeviceAddr(
       lower::StatementContext &stmtCtx,
