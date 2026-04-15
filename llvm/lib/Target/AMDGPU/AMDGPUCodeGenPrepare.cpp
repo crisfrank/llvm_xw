@@ -94,6 +94,12 @@ static cl::opt<bool> DisableFDivExpand(
   cl::ReallyHidden,
   cl::init(false));
 
+static cl::opt<bool> EnableFP32ReciprocalNewtonRaphson(
+    "enable-fp32-recip-newton-raphson", cl::Hidden, cl::init(false),
+    cl::desc("Use Newton-Raphson refinement for 1.0f/x when the denominator "
+             "is a normal float, falling back to the full division sequence "
+             "for denormals/inf/nan/zero."));
+
 class AMDGPUCodeGenPrepareImpl
     : public InstVisitor<AMDGPUCodeGenPrepareImpl, bool> {
 public:
@@ -248,6 +254,16 @@ public:
 
   bool tryNarrowMathIfNoOverflow(Instruction *I);
 
+  // When a division has 1.0f as nominator, expand it
+  // to use a single iteration Newton-Raphson (NR) refinement
+  // algorithm instead of a full division. This is only
+  // safe for normal single precision floating point numbers
+  // and for NaNs. Codegen in the function introduces an if-then-else
+  // structure that checks if the denominator is normal or NaN and
+  // executes NR if that is true; otherwise, it executes a full
+  // division.
+  bool expandReciprocalNewtonRaphson(BinaryOperator &FDiv);
+
 public:
   bool visitFDiv(BinaryOperator &I);
 
@@ -277,7 +293,7 @@ public:
     AU.addRequired<TargetLibraryInfoWrapperPass>();
 
     // FIXME: Division expansion needs to preserve the dominator tree.
-    if (!ExpandDiv64InIR)
+    if (!ExpandDiv64InIR && !EnableFP32ReciprocalNewtonRaphson)
       AU.setPreservesAll();
   }
   bool runOnFunction(Function &F) override;
@@ -853,6 +869,146 @@ Value *AMDGPUCodeGenPrepareImpl::optimizeWithFDivFast(
   return Builder.CreateIntrinsic(Intrinsic::amdgcn_fdiv_fast, {Num, Den});
 }
 
+bool AMDGPUCodeGenPrepareImpl::expandReciprocalNewtonRaphson(
+    BinaryOperator &FDiv) {
+  if (!EnableFP32ReciprocalNewtonRaphson)
+    return false;
+
+  Type *Ty = FDiv.getType();
+  if (Ty->getScalarType() != Type::getFloatTy(FDiv.getContext()))
+    return false;
+
+  Value *Num = FDiv.getOperand(0);
+  Value *Den = FDiv.getOperand(1);
+
+  const APFloat *NumVal;
+  if (!match(Num, m_APFloat(NumVal)) ||
+      (!NumVal->isExactlyValue(1.0) && !NumVal->isExactlyValue(-1.0)))
+    return false;
+
+  bool IsNegative = NumVal->isExactlyValue(-1.0);
+
+  // Skip fdivs that were created in the slow path.
+  if (FDiv.getMetadata("amdgpu.no.rcp.transform"))
+    return false;
+
+  // For vector types, scalarize into per-element scalar fdivs, then expand
+  // each one. The pass iterates in reverse so newly created instructions
+  // before the current one would be missed; expand them explicitly here.
+  if (Ty->isVectorTy()) {
+    IRBuilder<> Builder(&FDiv);
+    SmallVector<Value *, 4> NumVals, DenVals;
+    extractValues(Builder, NumVals, Num);
+    extractValues(Builder, DenVals, Den);
+
+    SmallVector<Value *, 4> ResultVals(NumVals.size());
+    SmallVector<BinaryOperator *, 4> ScalarDivs;
+    for (int I = 0, E = NumVals.size(); I != E; ++I) {
+      Value *EltDiv = Builder.CreateFDiv(NumVals[I], DenVals[I]);
+      ScalarDivs.push_back(cast<BinaryOperator>(EltDiv));
+      ResultVals[I] = EltDiv;
+    }
+
+    Value *Result = insertValues(Builder, Ty, ResultVals);
+    FDiv.replaceAllUsesWith(Result);
+    FDiv.eraseFromParent();
+    for (BinaryOperator *SD : ScalarDivs)
+      expandReciprocalNewtonRaphson(*SD);
+    return true;
+  }
+
+  // -1.0 / x -> 1.0 / (fneg x)
+  // Negate the denominator so the NR path computes rcp(-x) = -1/x directly.
+  IRBuilder<> Builder(&FDiv);
+  if (IsNegative)
+    Den = Builder.CreateFNeg(Den);
+
+  // 2^126: largest FP32 magnitude whose reciprocal (2^-126) is still normal.
+  constexpr float MaxNormalWithNormalRcp = 0x1.0p126f;
+  // Scale factor for large normals.
+  constexpr float LargeNormalScaleFactor = 0x1.0p-32f;
+
+  // Emit rcp + one Newton-Raphson iteration.
+  // In IEEE denormal mode, v_rcp_f32 flushes subnormal outputs to zero,
+  // so for |x| > 2^126 we scale x down before rcp and scale the result
+  // back. In FTZ mode the flush is expected, so scaling is unnecessary.
+  auto EmitNRPath = [&](IRBuilder<> &B, Value *D) -> Value * {
+    Value *DForRcp = D;
+    Value *Scale = nullptr;
+    if (!HasFP32DenormalFlush) {
+      Value *AbsD = B.CreateUnaryIntrinsic(Intrinsic::fabs, D);
+      Value *IsLarge =
+          B.CreateFCmpOGT(AbsD, ConstantFP::get(Ty, MaxNormalWithNormalRcp));
+      Scale =
+          B.CreateSelect(IsLarge, ConstantFP::get(Ty, LargeNormalScaleFactor),
+                         ConstantFP::get(Ty, 1.0));
+      DForRcp = B.CreateFMul(D, Scale);
+    }
+    Value *Y0 = B.CreateUnaryIntrinsic(Intrinsic::amdgcn_rcp, DForRcp);
+    Value *Err = B.CreateIntrinsic(Intrinsic::fma, {Ty},
+                                   {DForRcp, Y0, ConstantFP::get(Ty, -1.0)});
+    Value *NegErr = B.CreateFNeg(Err);
+    Value *Y1 = B.CreateIntrinsic(Intrinsic::fma, {Ty}, {Y0, NegErr, Y0});
+    if (!HasFP32DenormalFlush)
+      return B.CreateFMul(Y1, Scale);
+    return Y1;
+  };
+
+  KnownFPClass Known = computeKnownFPClass(Den, fcAllFlags, &FDiv);
+  bool DenIsKnownNormalOrNaN = Known.isKnownNever(~(fcNormal | fcNan));
+
+  Value *Result;
+  if (DenIsKnownNormalOrNaN) {
+    // Denominator is provably normal or NaN -- emit NR inline without a branch.
+    Result = EmitNRPath(Builder, Den);
+  } else {
+    // Code generation scheme:
+    // if (denominator is normal) // fdiv.fast
+    //   one-iteration Newton-Raphson refinement
+    // else // fdiv.slow
+    //   regular division of 1/denominator
+    BasicBlock *OrigBB = FDiv.getParent();
+    Function *Fn = OrigBB->getParent();
+    LLVMContext &Ctx = Fn->getContext();
+
+    BasicBlock *TailBB =
+        OrigBB->splitBasicBlock(FDiv.getIterator(), "fdiv.tail");
+    OrigBB->getTerminator()->eraseFromParent();
+
+    BasicBlock *FastBB = BasicBlock::Create(Ctx, "fdiv.fast", Fn, TailBB);
+    BasicBlock *SlowBB = BasicBlock::Create(Ctx, "fdiv.slow", Fn, TailBB);
+
+    IRBuilder<> Builder(Ctx);
+    Builder.SetInsertPoint(OrigBB);
+    Value *IsNormalOrNaN = Builder.CreateIntrinsic(
+        Intrinsic::is_fpclass, {Ty}, {Den, Builder.getInt32(fcNormal | fcNan)});
+    Builder.CreateCondBr(IsNormalOrNaN, FastBB, SlowBB);
+
+    Builder.SetInsertPoint(FastBB);
+    Value *FastResult = EmitNRPath(Builder, Den);
+    Builder.CreateBr(TailBB);
+
+    Builder.SetInsertPoint(SlowBB);
+    Value *SlowNum = ConstantFP::get(Ty, 1.0);
+    Value *SlowResult = Builder.CreateFDiv(SlowNum, Den);
+    cast<Instruction>(SlowResult)
+        ->setMetadata("amdgpu.no.rcp.transform", MDNode::get(Ctx, {}));
+    Builder.CreateBr(TailBB);
+
+    Builder.SetInsertPoint(TailBB, TailBB->begin());
+    PHINode *Phi = Builder.CreatePHI(Ty, 2);
+    Phi->addIncoming(FastResult, FastBB);
+    Phi->addIncoming(SlowResult, SlowBB);
+    Result = Phi;
+
+    FlowChanged = true;
+  }
+
+  FDiv.replaceAllUsesWith(Result);
+  FDiv.eraseFromParent();
+  return true;
+}
+
 Value *AMDGPUCodeGenPrepareImpl::visitFDivElement(
     IRBuilder<> &Builder, Value *Num, Value *Den, FastMathFlags DivFMF,
     FastMathFlags SqrtFMF, Value *RsqOp, const Instruction *FDivInst,
@@ -900,6 +1056,9 @@ Value *AMDGPUCodeGenPrepareImpl::visitFDivElement(
 bool AMDGPUCodeGenPrepareImpl::visitFDiv(BinaryOperator &FDiv) {
   if (DisableFDivExpand)
     return false;
+
+  if (expandReciprocalNewtonRaphson(FDiv))
+    return true;
 
   Type *Ty = FDiv.getType()->getScalarType();
   const bool IsFloat = Ty->isFloatTy();
