@@ -1147,6 +1147,12 @@ InstructionCost VPRecipeWithIRFlags::getCostForRecipeWithOpcode(
         Instruction::Select, VectorTy, CondTy, Pred, Ctx.CostKind,
         {TTI::OK_AnyValue, TTI::OP_None}, {TTI::OK_AnyValue, TTI::OP_None}, SI);
   }
+  case Instruction::GetElementPtr:
+    // We mark this instruction as zero-cost because the cost of GEPs in
+    // vectorized code depends on whether the corresponding memory instruction
+    // is scalarized or not. Therefore, we handle GEPs with the memory
+    // instruction cost.
+    return 0;
   }
   llvm_unreachable("called for unsupported opcode");
 }
@@ -1321,6 +1327,7 @@ bool VPInstruction::isVectorToScalar() const {
 
 bool VPInstruction::isSingleScalar() const {
   switch (getOpcode()) {
+  case Instruction::GetElementPtr:
   case Instruction::Load:
   case Instruction::PHI:
   case VPInstruction::ExplicitVectorLength:
@@ -1619,6 +1626,16 @@ void VPInstructionWithType::execute(VPTransformState &State) {
     return;
   }
   switch (getOpcode()) {
+  case Instruction::GetElementPtr: {
+    Value *Ptr = State.get(getOperand(0), true);
+    auto IdxList =
+        to_vector(map_range(drop_begin(operands()),
+                            [&](VPValue *Op) { return State.get(Op, true); }));
+    Value *GEP = State.Builder.CreateGEP(getSourceElementType(), Ptr, IdxList,
+                                         "", getGEPNoWrapFlags());
+    State.set(this, GEP, true);
+    return;
+  }
   case VPInstruction::StepVector: {
     Value *StepVector =
         State.Builder.CreateStepVector(VectorType::get(ResultTy, State.VF));
@@ -1634,6 +1651,13 @@ void VPInstructionWithType::execute(VPTransformState &State) {
   default:
     llvm_unreachable("opcode not implemented yet");
   }
+}
+
+InstructionCost VPInstructionWithType::computeCost(ElementCount VF,
+                                                   VPCostContext &Ctx) const {
+  if (!getUnderlyingValue())
+    return 0;
+  return getCostForRecipeWithOpcode(getOpcode(), VF, Ctx);
 }
 
 #if !defined(NDEBUG) || defined(LLVM_ENABLE_DUMP)
@@ -1656,6 +1680,12 @@ void VPInstructionWithType::printRecipe(raw_ostream &O, const Twine &Indent,
     break;
   case Instruction::Load:
     O << "load ";
+    printOperands(O, SlotTracker);
+    break;
+  case Instruction::GetElementPtr:
+    O << "getelementptr";
+    printFlags(O);
+    O << *SourceElementTy << " ";
     printOperands(O, SlotTracker);
     break;
   default:
