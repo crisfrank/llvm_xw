@@ -4209,8 +4209,12 @@ static bool handleUncountableExitsWithSideEffects(
 
       if (match(&R, m_CombineOr(m_VPInstruction<Instruction::Load>(m_VPValue()),
                                 m_VPInstruction<Instruction::Store>(
-                                    m_VPValue(), m_VPValue()))))
+                                    m_VPValue(), m_VPValue())))) {
+        // TODO: Handle conditional memory operations in the loop.
+        if (!VPDT.dominates(R.getParent(), LatchVPBB))
+          return false;
         cast<VPInstruction>(&R)->addMask(Mask);
+      }
     }
   }
 
