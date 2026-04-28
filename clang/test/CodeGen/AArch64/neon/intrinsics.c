@@ -4505,3 +4505,284 @@ uint64_t test_vrshrd_n_u64(uint64_t a) {
 // CHECK-NEXT:    [[VRSHR_N:%.*]] = call i64 @llvm.aarch64.neon.urshl.i64(i64 [[A]], i64 -63)
   return (uint64_t)vrshrd_n_u64(a, 63);
 }
+
+//===------------------------------------------------------===//
+// 2.1.1.12 Directed Rounding
+//===------------------------------------------------------===//
+
+// vrnda - Round to nearest, ties to away
+
+// ALL-LABEL: @test_vrnda_f32(
+float32x2_t test_vrnda_f32(float32x2_t a) {
+// CIR: cir.call @vrnda_f32
+
+// LLVM: [[VRNDA:%.*]] = call <2 x float> @llvm.round.v2f32(<2 x float> {{%.*}})
+// LLVM: ret <2 x float> [[VRNDA]]
+  return vrnda_f32(a);
+}
+
+// ALL-LABEL: @test_vrndaq_f32(
+float32x4_t test_vrndaq_f32(float32x4_t a) {
+// CIR: cir.call @vrndaq_f32
+
+// LLVM: [[VRNDA:%.*]] = call <4 x float> @llvm.round.v4f32(<4 x float> {{%.*}})
+// LLVM: ret <4 x float> [[VRNDA]]
+  return vrndaq_f32(a);
+}
+
+// ALL-LABEL: @test_vrnda_f64(
+float64x1_t test_vrnda_f64(float64x1_t a) {
+// CIR: cir.call @vrnda_f64
+
+// LLVM: [[VRNDA:%.*]] = call <1 x double> @llvm.round.v1f64(<1 x double> {{%.*}})
+// LLVM: ret <1 x double> [[VRNDA]]
+  return vrnda_f64(a);
+}
+
+// ALL-LABEL: @test_vrndaq_f64(
+float64x2_t test_vrndaq_f64(float64x2_t a) {
+// CIR: cir.call @vrndaq_f64
+
+// LLVM: [[VRNDA:%.*]] = call <2 x double> @llvm.round.v2f64(<2 x double> {{%.*}})
+// LLVM: ret <2 x double> [[VRNDA]]
+  return vrndaq_f64(a);
+}
+
+// vrndm - Round towards minus infinity (floor)
+
+// ALL-LABEL: @test_vrndm_f32(
+float32x2_t test_vrndm_f32(float32x2_t a) {
+// CIR: cir.call @vrndm_f32
+
+// LLVM: [[VRNDM:%.*]] = call <2 x float> @llvm.floor.v2f32(<2 x float> {{%.*}})
+// LLVM: ret <2 x float> [[VRNDM]]
+  return vrndm_f32(a);
+}
+
+// ALL-LABEL: @test_vrndmq_f32(
+float32x4_t test_vrndmq_f32(float32x4_t a) {
+// CIR: cir.call @vrndmq_f32
+
+// LLVM: [[VRNDM:%.*]] = call <4 x float> @llvm.floor.v4f32(<4 x float> {{%.*}})
+// LLVM: ret <4 x float> [[VRNDM]]
+  return vrndmq_f32(a);
+}
+
+// ALL-LABEL: @test_vrndm_f64(
+float64x1_t test_vrndm_f64(float64x1_t a) {
+// CIR: cir.call @vrndm_f64
+
+// LLVM: [[VRNDM:%.*]] = call <1 x double> @llvm.floor.v1f64(<1 x double> {{%.*}})
+// LLVM: ret <1 x double> [[VRNDM]]
+  return vrndm_f64(a);
+}
+
+// ALL-LABEL: @test_vrndmq_f64(
+float64x2_t test_vrndmq_f64(float64x2_t a) {
+// CIR: cir.call @vrndmq_f64
+
+// LLVM: [[VRNDM:%.*]] = call <2 x double> @llvm.floor.v2f64(<2 x double> {{%.*}})
+// LLVM: ret <2 x double> [[VRNDM]]
+  return vrndmq_f64(a);
+}
+
+// vrndn - Round to nearest, ties to even
+
+// ALL-LABEL: @test_vrndn_f32(
+float32x2_t test_vrndn_f32(float32x2_t a) {
+// CIR: cir.call @vrndn_f32
+
+// LLVM: [[VRNDN:%.*]] = call <2 x float> @llvm.roundeven.v2f32(<2 x float> {{%.*}})
+// LLVM: ret <2 x float> [[VRNDN]]
+  return vrndn_f32(a);
+}
+
+// ALL-LABEL: @test_vrndnq_f32(
+float32x4_t test_vrndnq_f32(float32x4_t a) {
+// CIR: cir.call @vrndnq_f32
+
+// LLVM: [[VRNDN:%.*]] = call <4 x float> @llvm.roundeven.v4f32(<4 x float> {{%.*}})
+// LLVM: ret <4 x float> [[VRNDN]]
+  return vrndnq_f32(a);
+}
+
+// ALL-LABEL: @test_vrndn_f64(
+float64x1_t test_vrndn_f64(float64x1_t a) {
+// CIR: cir.call @vrndn_f64
+
+// LLVM: [[VRNDN:%.*]] = call <1 x double> @llvm.roundeven.v1f64(<1 x double> {{%.*}})
+// LLVM: ret <1 x double> [[VRNDN]]
+  return vrndn_f64(a);
+}
+
+// ALL-LABEL: @test_vrndnq_f64(
+float64x2_t test_vrndnq_f64(float64x2_t a) {
+// CIR: cir.call @vrndnq_f64
+
+// LLVM: [[VRNDN:%.*]] = call <2 x double> @llvm.roundeven.v2f64(<2 x double> {{%.*}})
+// LLVM: ret <2 x double> [[VRNDN]]
+  return vrndnq_f64(a);
+}
+
+// vrndns - Round to nearest, ties to even (scalar f32)
+
+// ALL-LABEL: @test_vrndns_f32(
+float32_t test_vrndns_f32(float32_t a) {
+// CIR: cir.call @vrndns_f32
+
+// LLVM: [[VRNDN:%.*]] = call float @llvm.roundeven.f32(float {{%.*}})
+// LLVM: ret float [[VRNDN]]
+  return vrndns_f32(a);
+}
+
+// vrndp - Round towards plus infinity (ceil)
+
+// ALL-LABEL: @test_vrndp_f32(
+float32x2_t test_vrndp_f32(float32x2_t a) {
+// CIR: cir.call @vrndp_f32
+
+// LLVM: [[VRNDP:%.*]] = call <2 x float> @llvm.ceil.v2f32(<2 x float> {{%.*}})
+// LLVM: ret <2 x float> [[VRNDP]]
+  return vrndp_f32(a);
+}
+
+// ALL-LABEL: @test_vrndpq_f32(
+float32x4_t test_vrndpq_f32(float32x4_t a) {
+// CIR: cir.call @vrndpq_f32
+
+// LLVM: [[VRNDP:%.*]] = call <4 x float> @llvm.ceil.v4f32(<4 x float> {{%.*}})
+// LLVM: ret <4 x float> [[VRNDP]]
+  return vrndpq_f32(a);
+}
+
+// ALL-LABEL: @test_vrndp_f64(
+float64x1_t test_vrndp_f64(float64x1_t a) {
+// CIR: cir.call @vrndp_f64
+
+// LLVM: [[VRNDP:%.*]] = call <1 x double> @llvm.ceil.v1f64(<1 x double> {{%.*}})
+// LLVM: ret <1 x double> [[VRNDP]]
+  return vrndp_f64(a);
+}
+
+// ALL-LABEL: @test_vrndpq_f64(
+float64x2_t test_vrndpq_f64(float64x2_t a) {
+// CIR: cir.call @vrndpq_f64
+
+// LLVM: [[VRNDP:%.*]] = call <2 x double> @llvm.ceil.v2f64(<2 x double> {{%.*}})
+// LLVM: ret <2 x double> [[VRNDP]]
+  return vrndpq_f64(a);
+}
+
+// vrndx - Round using FPCR rounding mode (exact, rint)
+
+// ALL-LABEL: @test_vrndx_f32(
+float32x2_t test_vrndx_f32(float32x2_t a) {
+// CIR: cir.call @vrndx_f32
+
+// LLVM: [[VRNDX:%.*]] = call <2 x float> @llvm.rint.v2f32(<2 x float> {{%.*}})
+// LLVM: ret <2 x float> [[VRNDX]]
+  return vrndx_f32(a);
+}
+
+// ALL-LABEL: @test_vrndxq_f32(
+float32x4_t test_vrndxq_f32(float32x4_t a) {
+// CIR: cir.call @vrndxq_f32
+
+// LLVM: [[VRNDX:%.*]] = call <4 x float> @llvm.rint.v4f32(<4 x float> {{%.*}})
+// LLVM: ret <4 x float> [[VRNDX]]
+  return vrndxq_f32(a);
+}
+
+// ALL-LABEL: @test_vrndx_f64(
+float64x1_t test_vrndx_f64(float64x1_t a) {
+// CIR: cir.call @vrndx_f64
+
+// LLVM: [[VRNDX:%.*]] = call <1 x double> @llvm.rint.v1f64(<1 x double> {{%.*}})
+// LLVM: ret <1 x double> [[VRNDX]]
+  return vrndx_f64(a);
+}
+
+// ALL-LABEL: @test_vrndxq_f64(
+float64x2_t test_vrndxq_f64(float64x2_t a) {
+// CIR: cir.call @vrndxq_f64
+
+// LLVM: [[VRNDX:%.*]] = call <2 x double> @llvm.rint.v2f64(<2 x double> {{%.*}})
+// LLVM: ret <2 x double> [[VRNDX]]
+  return vrndxq_f64(a);
+}
+
+// vrnd - Round towards zero (truncate)
+
+// ALL-LABEL: @test_vrnd_f32(
+float32x2_t test_vrnd_f32(float32x2_t a) {
+// CIR: cir.call @vrnd_f32
+
+// LLVM: [[VRND:%.*]] = call <2 x float> @llvm.trunc.v2f32(<2 x float> {{%.*}})
+// LLVM: ret <2 x float> [[VRND]]
+  return vrnd_f32(a);
+}
+
+// ALL-LABEL: @test_vrndq_f32(
+float32x4_t test_vrndq_f32(float32x4_t a) {
+// CIR: cir.call @vrndq_f32
+
+// LLVM: [[VRND:%.*]] = call <4 x float> @llvm.trunc.v4f32(<4 x float> {{%.*}})
+// LLVM: ret <4 x float> [[VRND]]
+  return vrndq_f32(a);
+}
+
+// ALL-LABEL: @test_vrnd_f64(
+float64x1_t test_vrnd_f64(float64x1_t a) {
+// CIR: cir.call @vrnd_f64
+
+// LLVM: [[VRND:%.*]] = call <1 x double> @llvm.trunc.v1f64(<1 x double> {{%.*}})
+// LLVM: ret <1 x double> [[VRND]]
+  return vrnd_f64(a);
+}
+
+// ALL-LABEL: @test_vrndq_f64(
+float64x2_t test_vrndq_f64(float64x2_t a) {
+// CIR: cir.call @vrndq_f64
+
+// LLVM: [[VRND:%.*]] = call <2 x double> @llvm.trunc.v2f64(<2 x double> {{%.*}})
+// LLVM: ret <2 x double> [[VRND]]
+  return vrndq_f64(a);
+}
+
+// vrndi - Round using FPCR rounding mode (inexact, nearbyint)
+
+// ALL-LABEL: @test_vrndi_f32(
+float32x2_t test_vrndi_f32(float32x2_t a) {
+// CIR: cir.call @vrndi_f32
+
+// LLVM: [[VRNDI:%.*]] = call <2 x float> @llvm.nearbyint.v2f32(<2 x float> {{%.*}})
+// LLVM: ret <2 x float> [[VRNDI]]
+  return vrndi_f32(a);
+}
+
+// ALL-LABEL: @test_vrndiq_f32(
+float32x4_t test_vrndiq_f32(float32x4_t a) {
+// CIR: cir.call @vrndiq_f32
+
+// LLVM: [[VRNDI:%.*]] = call <4 x float> @llvm.nearbyint.v4f32(<4 x float> {{%.*}})
+// LLVM: ret <4 x float> [[VRNDI]]
+  return vrndiq_f32(a);
+}
+
+// ALL-LABEL: @test_vrndi_f64(
+float64x1_t test_vrndi_f64(float64x1_t a) {
+// CIR: cir.call @vrndi_f64
+
+// LLVM: [[VRNDI:%.*]] = call <1 x double> @llvm.nearbyint.v1f64(<1 x double> {{%.*}})
+// LLVM: ret <1 x double> [[VRNDI]]
+  return vrndi_f64(a);
+}
+
+// ALL-LABEL: @test_vrndiq_f64(
+float64x2_t test_vrndiq_f64(float64x2_t a) {
+// CIR: cir.call @vrndiq_f64
+
+// LLVM: [[VRNDI:%.*]] = call <2 x double> @llvm.nearbyint.v2f64(<2 x double> {{%.*}})
+// LLVM: ret <2 x double> [[VRNDI]]
+  return vrndiq_f64(a);
+}
