@@ -5,7 +5,7 @@
 ; RUN:   | FileCheck %s --check-prefix=RV64
 
 ; Test zero store merging optimization: sb + sb -> sh
-define void @test_zero_store_merge_byte(ptr %ptr) {
+define void @test_zero_store_merge_byte(ptr align 2 %ptr) {
 ; RV32-LABEL: test_zero_store_merge_byte:
 ; RV32:       # %bb.0:
 ; RV32-NEXT:    sh zero, 0(a0)
@@ -15,14 +15,14 @@ define void @test_zero_store_merge_byte(ptr %ptr) {
 ; RV64:       # %bb.0:
 ; RV64-NEXT:    sh zero, 0(a0)
 ; RV64-NEXT:    ret
-  store i8 0, ptr %ptr, align 1
+  store i8 0, ptr %ptr, align 2
   %ptr1 = getelementptr inbounds i8, ptr %ptr, i64 1
   store i8 0, ptr %ptr1, align 1
   ret void
 }
 
 ; Test zero store merging optimization: sh + sh -> sw
-define void @test_zero_store_merge_half(ptr %ptr) {
+define void @test_zero_store_merge_half(ptr align 4 %ptr) {
 ; RV32-LABEL: test_zero_store_merge_half:
 ; RV32:       # %bb.0:
 ; RV32-NEXT:    sw zero, 0(a0)
@@ -32,25 +32,24 @@ define void @test_zero_store_merge_half(ptr %ptr) {
 ; RV64:       # %bb.0:
 ; RV64-NEXT:    sw zero, 0(a0)
 ; RV64-NEXT:    ret
-  store i16 0, ptr %ptr, align 2
+  store i16 0, ptr %ptr, align 4
   %ptr1 = getelementptr inbounds i16, ptr %ptr, i64 1
   store i16 0, ptr %ptr1, align 2
   ret void
 }
 
 ; Test zero store merging optimization: sw + sw -> sd (RV64 only)
-define void @test_zero_store_merge_word(ptr %ptr) {
+define void @test_zero_store_merge_word(ptr align 8 %ptr) {
 ; RV32-LABEL: test_zero_store_merge_word:
 ; RV32:       # %bb.0:
-; RV32-NEXT:    sw zero, 0(a0)
-; RV32-NEXT:    sw zero, 4(a0)
+; RV32-NEXT:    mips.swp zero, zero, 0(a0)
 ; RV32-NEXT:    ret
 ;
 ; RV64-LABEL: test_zero_store_merge_word:
 ; RV64:       # %bb.0:
 ; RV64-NEXT:    sd zero, 0(a0)
 ; RV64-NEXT:    ret
-  store i32 0, ptr %ptr, align 4
+  store i32 0, ptr %ptr, align 8
   %ptr1 = getelementptr inbounds i32, ptr %ptr, i64 1
   store i32 0, ptr %ptr1, align 4
   ret void
@@ -116,7 +115,7 @@ define void @test_volatile_zero_store_no_merge(ptr %ptr) {
 }
 
 ; Test merging three consecutive zero stores (should merge first two)
-define void @test_zero_store_merge_three(ptr %ptr) {
+define void @test_zero_store_merge_three(ptr align 2 %ptr) {
 ; RV32-LABEL: test_zero_store_merge_three:
 ; RV32:       # %bb.0:
 ; RV32-NEXT:    sh zero, 0(a0)
@@ -128,10 +127,10 @@ define void @test_zero_store_merge_three(ptr %ptr) {
 ; RV64-NEXT:    sh zero, 0(a0)
 ; RV64-NEXT:    sb zero, 2(a0)
 ; RV64-NEXT:    ret
-  store i8 0, ptr %ptr, align 1
+  store i8 0, ptr %ptr, align 2
   %ptr1 = getelementptr inbounds i8, ptr %ptr, i64 1
   store i8 0, ptr %ptr1, align 1
   %ptr2 = getelementptr inbounds i8, ptr %ptr, i64 2
-  store i8 0, ptr %ptr2, align 1
+  store i8 0, ptr %ptr2, align 2
   ret void
 }

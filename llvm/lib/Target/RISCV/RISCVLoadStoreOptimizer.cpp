@@ -626,6 +626,14 @@ bool RISCVLoadStoreOpt::tryToMergeZeroStInst(
   MachineBasicBlock::iterator MergeMI =
       findMatchingInsn(MBBI, MergeForward, /*FindNarrowMerge=*/true);
   if (MergeMI != E) {
+    MachineInstr &LowerMI =
+        MI.getOperand(2).getImm() <= MergeMI->getOperand(2).getImm() ? MI
+                                                                     : *MergeMI;
+    Align RequiredAlign(getMemScale(MI) * 2);
+    if (!STI->enableUnalignedScalarMem() &&
+        (*LowerMI.memoperands_begin())->getAlign() < RequiredAlign)
+      return false;
+
     ++NumZeroStoresPromoted;
     MBBI = mergeNarrowZeroStores(MBBI, MergeMI, MergeForward);
     return true;
