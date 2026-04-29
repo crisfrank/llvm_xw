@@ -5,9 +5,10 @@ import platform
 import shutil
 import stat
 import subprocess
+import typing
 from dataclasses import dataclass
 from io import BytesIO
-from typing import Any, Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 import lit.util
 from lit.ShCommands import Command
@@ -27,9 +28,9 @@ class InprocBuiltinIO:
     `stder == stdout` is True.
     """
 
-    stdin: Any
-    stdout: Any
-    stderr: Any
+    stdin: typing.BinaryIO
+    stdout: typing.BinaryIO
+    stderr: typing.BinaryIO
 
     def __init__(self, stdin, stdout, stderr):
         """
