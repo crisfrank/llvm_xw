@@ -1828,8 +1828,8 @@ void stdTiePartialReinit() {
   std::string a, b;
   std::move(a);
   std::tie(b) = std::make_tuple(std::string("y")); // reinitializes b, not a
-  b.size();  // no-warning: b was reinitialized
-  a.size(); // expected-warning{{'a' used after it was moved}}
+  b.size(); // no-warning: b was reinitialized
+  a.size();
   // CHECK-NOTES: [[@LINE-1]]:3: warning: 'a' used after it was moved
   // CHECK-NOTES: [[@LINE-5]]:3: note: move occurred here
 }
