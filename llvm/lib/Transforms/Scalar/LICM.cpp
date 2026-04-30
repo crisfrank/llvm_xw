@@ -2329,6 +2329,11 @@ static bool noConflictingReadWrites(Instruction *I, MemorySSA *MSSA,
     if (!Accesses)
       continue;
     for (const auto &MA : *Accesses) {
+      // Skip unrelated accesses.
+      if (const auto *MemUseOrDef = dyn_cast<MemoryUseOrDef>(&MA))
+        if (isNoModRef(BAA.getModRefInfo(I, MemUseOrDef->getMemoryInst())))
+          continue;
+
       // Accesses are ordered. If we find one that I dominates we can stop.
       if (!Flags.getIsSink() && MSSA->dominates(IMD, &MA))
         break;
