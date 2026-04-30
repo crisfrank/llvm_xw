@@ -64,6 +64,7 @@ static bool isPromotableLoadFromStore(const MachineInstr &MI) {
   default:
     return false;
   case RISCV::LW:
+  case RISCV::LWU:
   case RISCV::LH:
   case RISCV::LHU:
   case RISCV::LB:
@@ -105,6 +106,7 @@ static bool isMatchingStore(const MachineInstr &LoadInst,
   case RISCV::LHU:
     return StOpc == RISCV::SH || StOpc == RISCV::SW || StOpc == RISCV::SD;
   case RISCV::LW:
+  case RISCV::LWU:
     return StOpc == RISCV::SW || StOpc == RISCV::SD;
   case RISCV::LD:
     return StOpc == RISCV::SD;
@@ -124,6 +126,7 @@ static int getMemScale(const MachineInstr &MI) {
   case RISCV::SH:
     return 2;
   case RISCV::LW:
+  case RISCV::LWU:
   case RISCV::SW:
     return 4;
   case RISCV::LD:
@@ -1045,6 +1048,16 @@ RISCVLoadStoreOpt::promoteLoadFromStore(MachineBasicBlock::iterator LoadI,
         .addReg(RISCV::X0)
         .addImm(0)
         .setMIFlags(LoadI->getFlags());
+  } else if (LoadI->getOpcode() == RISCV::LWU &&
+             LoadI->getOperand(2).getImm() == StoreI->getOperand(2).getImm()) {
+    BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
+            TII->get(RISCV::SLLI), LdRt)
+        .addReg(StRt)
+        .addImm(32);
+    BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
+            TII->get(RISCV::SRLI), LdRt)
+        .addReg(LdRt)
+        .addImm(32);
   } else if (LoadSize == StoreSize) {
     // If sizes match, just copy the register
     BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
