@@ -300,7 +300,7 @@ template <typename IteratorType>
 static LogicalResult findOptimal(ModuleOp module, Region &region,
                                  const FrozenRewritePatternSet &patterns,
                                  const Tester &test) {
-  // We separate the reduction process into 3 steps, the first one is to erase
+  // We separate the reduction process into 4 steps, the first one is to erase
   // redundant operations and the second one is to apply the reducer patterns.
 
   // In the first phase, we attempt to erase all operations within the entire
@@ -308,14 +308,16 @@ static LogicalResult findOptimal(ModuleOp module, Region &region,
   if (succeeded(eraseAllOpsInRegion(module, region, test)))
     return success();
 
+  // In the second phase, we attempt to eliminate redundant blocks. This reduces
+  // the program's execution paths.
   (void)eraseRedundantBlocksInRegion(module, region, test);
 
-  // In the second phase, we don't apply any patterns so that we only select the
+  // In the third phase, we don't apply any patterns so that we only select the
   // range of operations to keep to the module stay interesting.
   if (failed(findOptimal<IteratorType>(module, region, /*patterns=*/{}, test,
                                        /*eraseOpNotInRange=*/true)))
     return failure();
-  // In the third phase, we suppose that no operation is redundant, so we try
+  // In the fourth phase, we suppose that no operation is redundant, so we try
   // to rewrite the operation into simpler form.
   return findOptimal<IteratorType>(module, region, patterns, test,
                                    /*eraseOpNotInRange=*/false);
