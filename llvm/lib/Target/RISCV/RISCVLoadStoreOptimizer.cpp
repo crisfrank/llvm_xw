@@ -15,9 +15,7 @@
 // register allocation didn't provide suitable consecutive registers.
 //
 // This pass also implements:
-// 1. Zero Store Merging: Merges adjacent stores of zero into wider stores
-// 2. Load-from-Store Promotion: Replaces loads that read from recently stored
-//    addresses with register moves or bit extractions
+//   - Zero Store Merging: Merges adjacent stores of zero into wider stores
 //
 // NOTE: Pre/post-indexed addressing optimizations from AArch64 are not
 // implemented as RISC-V uses a different addressing model.
@@ -41,7 +39,6 @@ using namespace llvm;
 
 STATISTIC(NumPairCreated, "Number of load/store pair instructions generated");
 STATISTIC(NumZeroStoresPromoted, "Number of narrow zero stores promoted");
-STATISTIC(NumLoadsFromStoresPromoted, "Number of loads from stores promoted");
 
 // The LdStLimit limits number of instructions how far we search for load/store
 // pairs.
@@ -57,21 +54,6 @@ static bool isPromotableZeroStoreInst(const MachineInstr &MI) {
   return (Opc == RISCV::SW || Opc == RISCV::SB || Opc == RISCV::SH ||
           Opc == RISCV::SD) &&
          MI.getOperand(0).getReg() == RISCV::X0;
-}
-
-static bool isPromotableLoadFromStore(const MachineInstr &MI) {
-  switch (MI.getOpcode()) {
-  default:
-    return false;
-  case RISCV::LW:
-  case RISCV::LWU:
-  case RISCV::LH:
-  case RISCV::LHU:
-  case RISCV::LB:
-  case RISCV::LBU:
-  case RISCV::LD:
-    return true;
-  }
 }
 
 static std::optional<unsigned> getMatchingWideOpcode(unsigned Opc,
@@ -91,45 +73,16 @@ static std::optional<unsigned> getMatchingWideOpcode(unsigned Opc,
   }
 }
 
-static bool isMatchingStore(const MachineInstr &LoadInst,
-                            const MachineInstr &StoreInst) {
-  unsigned LdOpc = LoadInst.getOpcode();
-  unsigned StOpc = StoreInst.getOpcode();
-  switch (LdOpc) {
-  default:
-    return false;
-  case RISCV::LB:
-  case RISCV::LBU:
-    return StOpc == RISCV::SB || StOpc == RISCV::SH || StOpc == RISCV::SW ||
-           StOpc == RISCV::SD;
-  case RISCV::LH:
-  case RISCV::LHU:
-    return StOpc == RISCV::SH || StOpc == RISCV::SW || StOpc == RISCV::SD;
-  case RISCV::LW:
-  case RISCV::LWU:
-    return StOpc == RISCV::SW || StOpc == RISCV::SD;
-  case RISCV::LD:
-    return StOpc == RISCV::SD;
-  }
-}
-
 static int getMemScale(const MachineInstr &MI) {
   switch (MI.getOpcode()) {
   default:
     llvm_unreachable("Unexpected opcode");
-  case RISCV::LB:
-  case RISCV::LBU:
   case RISCV::SB:
     return 1;
-  case RISCV::LH:
-  case RISCV::LHU:
   case RISCV::SH:
     return 2;
-  case RISCV::LW:
-  case RISCV::LWU:
   case RISCV::SW:
     return 4;
-  case RISCV::LD:
   case RISCV::SD:
     return 8;
   }
@@ -158,9 +111,6 @@ struct RISCVLoadStoreOpt : public MachineFunctionPass {
   // Find and merge zero store instructions.
   bool tryToMergeZeroStInst(MachineBasicBlock::iterator &MBBI);
 
-  // Find and promote load instructions which read directly from store.
-  bool tryToPromoteLoadFromStore(MachineBasicBlock::iterator &MBBI);
-
   // Convert load/store pairs to single instructions.
   bool tryConvertToLdStPair(MachineBasicBlock::iterator First,
                             MachineBasicBlock::iterator Second);
@@ -179,20 +129,10 @@ struct RISCVLoadStoreOpt : public MachineFunctionPass {
                                                bool &MergeForward,
                                                bool FindNarrowMerge);
 
-  // Scan the instructions looking for a store that writes to the address from
-  // which the current load instruction reads. Return true if one is found.
-  bool findMatchingStore(MachineBasicBlock::iterator I, unsigned Limit,
-                         MachineBasicBlock::iterator &StoreI);
-
   // Merge the two instructions indicated into a wider narrow store instruction.
   MachineBasicBlock::iterator
   mergeNarrowZeroStores(MachineBasicBlock::iterator I,
                         MachineBasicBlock::iterator MergeMI, bool MergeForward);
-
-  // Promote the load that reads directly from the address stored to.
-  MachineBasicBlock::iterator
-  promoteLoadFromStore(MachineBasicBlock::iterator LoadI,
-                       MachineBasicBlock::iterator StoreI);
 
   MachineBasicBlock::iterator
   mergePairedInsns(MachineBasicBlock::iterator I,
@@ -238,13 +178,6 @@ bool RISCVLoadStoreOpt::runOnMachineFunction(MachineFunction &Fn) {
 
       for (MachineBasicBlock::iterator MBBI = MBB.begin(), E = MBB.end();
            MBBI != E;) {
-        // Try load-from-store promotion first
-        if (isPromotableLoadFromStore(*MBBI) &&
-            tryToPromoteLoadFromStore(MBBI)) {
-          MadeChange = true;
-          continue;
-        }
-
         // Try zero store merging
         if (isPromotableZeroStoreInst(*MBBI) && tryToMergeZeroStInst(MBBI)) {
           MadeChange = true;
@@ -949,214 +882,6 @@ RISCVLoadStoreOpt::mergeNarrowZeroStores(MachineBasicBlock::iterator I,
   I->eraseFromParent();
   MergeMI->eraseFromParent();
   return NextI;
-}
-
-// Find a store instruction that writes to the address from which the current
-// load instruction reads. Return true if one is found.
-bool RISCVLoadStoreOpt::findMatchingStore(MachineBasicBlock::iterator I,
-                                          unsigned Limit,
-                                          MachineBasicBlock::iterator &StoreI) {
-  MachineBasicBlock::iterator B = I->getParent()->begin();
-  MachineBasicBlock::iterator MBBI = I;
-  MachineInstr &LoadMI = *I;
-
-  if (MBBI == B)
-    return false;
-
-  // Only handle immediate offset loads
-  if (!LoadMI.getOperand(2).isImm())
-    return false;
-
-  // Track which registers have been modified between the load and potential
-  // store so we can verify the store's value register is still valid.
-  ModifiedRegUnits.clear();
-  UsedRegUnits.clear();
-
-  // Look backward up to Limit instructions.
-  for (unsigned Count = 0; MBBI != B && Count < Limit;) {
-    --MBBI;
-    MachineInstr &MI = *MBBI;
-
-    // Don't count transient instructions towards the search limit.
-    if (!MI.isTransient())
-      ++Count;
-
-    if (MI.isCall())
-      return false;
-
-    if (MI.mayStore()) {
-      // Check if this is a standard store that fully covers the load range.
-      if (MI.getOperand(2).isImm() && isMatchingStore(LoadMI, MI)) {
-        Register LoadBaseReg = LoadMI.getOperand(1).getReg();
-        Register StoreBaseReg = MI.getOperand(1).getReg();
-        // RISC-V uses byte offsets; no scaling needed.
-        int64_t LoadOffset = LoadMI.getOperand(2).getImm();
-        int64_t StoreOffset = MI.getOperand(2).getImm();
-
-        int LoadSize = getMemScale(LoadMI);
-        int StoreSize = getMemScale(MI);
-
-        // Check if addresses match and load is within store range.
-        if (LoadBaseReg == StoreBaseReg && LoadOffset >= StoreOffset &&
-            (LoadOffset + LoadSize) <= (StoreOffset + StoreSize)) {
-          // Verify the store's value register hasn't been modified between
-          // the store and the load.
-          Register StRt = MI.getOperand(0).getReg();
-          if (StRt == RISCV::X0 || ModifiedRegUnits.available(StRt)) {
-            StoreI = MBBI;
-            return true;
-          }
-          // Value register was clobbered; cannot promote.
-          return false;
-        }
-      }
-
-      // This store doesn't fully cover our load. If it might modify any
-      // part of the loaded range, we must stop searching.
-      if (LoadMI.mayAlias(AA, MI, /*UseTBAA=*/false))
-        return false;
-    }
-
-    // Track register modifications as we scan backward.
-    LiveRegUnits::accumulateUsedDefed(MI, ModifiedRegUnits, UsedRegUnits, TRI);
-  }
-  return false;
-}
-
-// Promote load from store: replace a load with a register copy or bit
-// extraction when the load reads from a location that was just stored.
-MachineBasicBlock::iterator
-RISCVLoadStoreOpt::promoteLoadFromStore(MachineBasicBlock::iterator LoadI,
-                                        MachineBasicBlock::iterator StoreI) {
-  MachineBasicBlock::iterator NextI =
-      next_nodbg(LoadI, LoadI->getParent()->end());
-
-  // Both must have immediate offsets (already checked by findMatchingStore)
-  assert(LoadI->getOperand(2).isImm() && StoreI->getOperand(2).isImm() &&
-         "Expected immediate offsets");
-
-  int LoadSize = getMemScale(*LoadI);
-  int StoreSize = getMemScale(*StoreI);
-  Register LdRt = LoadI->getOperand(0).getReg();
-  Register StRt = StoreI->getOperand(0).getReg();
-
-  // Check if store is from X0 (zero register)
-  if (StRt == RISCV::X0) {
-    // Replace load with move from zero
-    BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
-            TII->get(RISCV::ADDI), LdRt)
-        .addReg(RISCV::X0)
-        .addImm(0)
-        .setMIFlags(LoadI->getFlags());
-  } else if (LoadI->getOpcode() == RISCV::LWU &&
-             LoadI->getOperand(2).getImm() == StoreI->getOperand(2).getImm()) {
-    BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
-            TII->get(RISCV::SLLI), LdRt)
-        .addReg(StRt)
-        .addImm(32);
-    BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
-            TII->get(RISCV::SRLI), LdRt)
-        .addReg(LdRt)
-        .addImm(32);
-  } else if (LoadSize == StoreSize) {
-    // If sizes match, just copy the register
-    BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
-            TII->get(RISCV::ADDI), LdRt)
-        .addReg(StRt)
-        .addImm(0)
-        .setMIFlags(LoadI->getFlags());
-  } else {
-    // For size mismatch with partial loads, we need bit extraction
-    // Since this pass runs post-RA (no virtual registers), we can only
-    // do the optimization if the load is at offset 0 of the store
-    // (no shift needed, just mask/extend)
-    // RISC-V uses byte offsets; no scaling needed.
-    int64_t LoadOffset = LoadI->getOperand(2).getImm();
-    int64_t StoreOffset = StoreI->getOperand(2).getImm();
-    int ShiftAmount = (LoadOffset - StoreOffset) * 8;
-
-    // If we need to shift, skip this optimization (would require temp register)
-    if (ShiftAmount != 0) {
-      LLVM_DEBUG(
-          dbgs()
-          << "  Skipping promotion: would need temporary register for shift\n");
-      return NextI;
-    }
-
-    // Load is at offset 0 of the store - we can extract directly into LdRt
-    switch (LoadI->getOpcode()) {
-    case RISCV::LBU:
-      // Zero-extend byte: AND with 0xFF
-      BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
-              TII->get(RISCV::ANDI), LdRt)
-          .addReg(StRt)
-          .addImm(0xFF);
-      break;
-    case RISCV::LHU:
-      // Zero-extend halfword: use SLLI + SRLI
-      BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
-              TII->get(STI->is64Bit() ? RISCV::SLLI : RISCV::SLLI), LdRt)
-          .addReg(StRt)
-          .addImm(STI->is64Bit() ? 48 : 16);
-      BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
-              TII->get(STI->is64Bit() ? RISCV::SRLI : RISCV::SRLI), LdRt)
-          .addReg(LdRt)
-          .addImm(STI->is64Bit() ? 48 : 16);
-      break;
-    case RISCV::LB:
-    case RISCV::LH: {
-      // Sign-extending loads: use SLLI + SRAI
-      int ShiftBits = (STI->is64Bit() ? 64 : 32) - (LoadSize * 8);
-      BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
-              TII->get(STI->is64Bit() ? RISCV::SLLI : RISCV::SLLI), LdRt)
-          .addReg(StRt)
-          .addImm(ShiftBits);
-      BuildMI(*LoadI->getParent(), LoadI, LoadI->getDebugLoc(),
-              TII->get(STI->is64Bit() ? RISCV::SRAI : RISCV::SRAI), LdRt)
-          .addReg(LdRt)
-          .addImm(ShiftBits);
-      break;
-    }
-    default:
-      // For other load types, skip optimization
-      LLVM_DEBUG(dbgs() << "  Skipping promotion: unsupported load type\n");
-      return NextI;
-    }
-  }
-
-  LLVM_DEBUG(dbgs() << "Promoting load by replacing :\n    ");
-  LLVM_DEBUG(StoreI->print(dbgs()));
-  LLVM_DEBUG(dbgs() << "    ");
-  LLVM_DEBUG(LoadI->print(dbgs()));
-  LLVM_DEBUG(dbgs() << "\n");
-
-  // Erase the old load.
-  LoadI->eraseFromParent();
-  return NextI;
-}
-
-// Try to promote a load that reads directly from a store.
-bool RISCVLoadStoreOpt::tryToPromoteLoadFromStore(
-    MachineBasicBlock::iterator &MBBI) {
-  MachineInstr &MI = *MBBI;
-
-  // If this is a volatile load, don't mess with it.
-  if (MI.hasOrderedMemoryRef())
-    return false;
-
-  // Don't optimize frame setup/destroy instructions (stack spills/reloads)
-  if (MI.getFlag(MachineInstr::FrameSetup) ||
-      MI.getFlag(MachineInstr::FrameDestroy))
-    return false;
-
-  // Look backward up to LdStLimit instructions.
-  MachineBasicBlock::iterator StoreI;
-  if (findMatchingStore(MBBI, LdStLimit, StoreI)) {
-    ++NumLoadsFromStoresPromoted;
-    MBBI = promoteLoadFromStore(MBBI, StoreI);
-    return true;
-  }
-  return false;
 }
 
 MachineBasicBlock::iterator
