@@ -6891,7 +6891,7 @@ define inreg <16 x i32> @bitcast_v32bf16_to_v16i32_scalar(<32 x bfloat> inreg %a
 ; SI-NEXT:    v_mul_f32_e64 v52, 1.0, s16
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mul_f32_e64 v63, 1.0, s40
-; SI-NEXT:    v_mul_f32_e64 v48, 1.0, s17
+; SI-NEXT:    v_mul_f32_e64 v50, 1.0, s17
 ; SI-NEXT:    v_mul_f32_e64 v62, 1.0, s29
 ; SI-NEXT:    v_mul_f32_e64 v61, 1.0, s28
 ; SI-NEXT:    v_mul_f32_e64 v60, 1.0, s27
@@ -6908,7 +6908,7 @@ define inreg <16 x i32> @bitcast_v32bf16_to_v16i32_scalar(<32 x bfloat> inreg %a
 ; SI-NEXT:    v_mul_f32_e64 v16, 1.0, s43
 ; SI-NEXT:    v_mul_f32_e64 v39, 1.0, s18
 ; SI-NEXT:    v_mul_f32_e64 v54, 1.0, s19
-; SI-NEXT:    v_mul_f32_e64 v50, 1.0, s20
+; SI-NEXT:    v_mul_f32_e64 v48, 1.0, s20
 ; SI-NEXT:    v_mul_f32_e64 v37, 1.0, s21
 ; SI-NEXT:    v_mul_f32_e64 v35, 1.0, s22
 ; SI-NEXT:    v_mul_f32_e64 v33, 1.0, s23
@@ -6923,15 +6923,15 @@ define inreg <16 x i32> @bitcast_v32bf16_to_v16i32_scalar(<32 x bfloat> inreg %a
 ; SI-NEXT:    s_cbranch_scc0 .LBB23_4
 ; SI-NEXT:  ; %bb.1: ; %cmp.false
 ; SI-NEXT:    v_lshrrev_b32_e32 v53, 16, v41
-; SI-NEXT:    v_lshrrev_b32_e32 v49, 16, v63
+; SI-NEXT:    v_lshrrev_b32_e32 v51, 16, v63
 ; SI-NEXT:    v_lshr_b64 v[0:1], v[52:53], 16
-; SI-NEXT:    v_lshr_b64 v[1:2], v[48:49], 16
+; SI-NEXT:    v_lshr_b64 v[1:2], v[50:51], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v40, 16, v62
 ; SI-NEXT:    v_lshr_b64 v[2:3], v[39:40], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v55, 16, v61
 ; SI-NEXT:    v_lshr_b64 v[3:4], v[54:55], 16
-; SI-NEXT:    v_lshrrev_b32_e32 v51, 16, v60
-; SI-NEXT:    v_lshr_b64 v[4:5], v[50:51], 16
+; SI-NEXT:    v_lshrrev_b32_e32 v49, 16, v60
+; SI-NEXT:    v_lshr_b64 v[4:5], v[48:49], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v38, 16, v59
 ; SI-NEXT:    v_lshr_b64 v[5:6], v[37:38], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v36, 16, v58
@@ -6964,7 +6964,7 @@ define inreg <16 x i32> @bitcast_v32bf16_to_v16i32_scalar(<32 x bfloat> inreg %a
 ; SI-NEXT:    v_and_b32_e32 v3, 0xffff0000, v63
 ; SI-NEXT:    v_add_f32_e32 v0, 0x40c00000, v0
 ; SI-NEXT:    v_lshrrev_b32_e32 v1, 16, v1
-; SI-NEXT:    v_and_b32_e32 v2, 0xffff0000, v48
+; SI-NEXT:    v_and_b32_e32 v2, 0xffff0000, v50
 ; SI-NEXT:    v_add_f32_e32 v3, 0x40c00000, v3
 ; SI-NEXT:    v_add_f32_e32 v2, 0x40c00000, v2
 ; SI-NEXT:    v_lshrrev_b32_e32 v3, 16, v3
@@ -6983,7 +6983,7 @@ define inreg <16 x i32> @bitcast_v32bf16_to_v16i32_scalar(<32 x bfloat> inreg %a
 ; SI-NEXT:    v_lshrrev_b32_e32 v4, 16, v4
 ; SI-NEXT:    v_lshr_b64 v[3:4], v[3:4], 16
 ; SI-NEXT:    v_and_b32_e32 v5, 0xffff0000, v60
-; SI-NEXT:    v_and_b32_e32 v4, 0xffff0000, v50
+; SI-NEXT:    v_and_b32_e32 v4, 0xffff0000, v48
 ; SI-NEXT:    v_add_f32_e32 v5, 0x40c00000, v5
 ; SI-NEXT:    v_add_f32_e32 v4, 0x40c00000, v4
 ; SI-NEXT:    v_lshrrev_b32_e32 v5, 16, v5
@@ -21659,7 +21659,7 @@ define inreg <16 x float> @bitcast_v32bf16_to_v16f32_scalar(<32 x bfloat> inreg 
 ; SI-NEXT:    v_mul_f32_e64 v52, 1.0, s16
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mul_f32_e64 v63, 1.0, s40
-; SI-NEXT:    v_mul_f32_e64 v48, 1.0, s17
+; SI-NEXT:    v_mul_f32_e64 v50, 1.0, s17
 ; SI-NEXT:    v_mul_f32_e64 v62, 1.0, s29
 ; SI-NEXT:    v_mul_f32_e64 v61, 1.0, s28
 ; SI-NEXT:    v_mul_f32_e64 v60, 1.0, s27
@@ -21676,7 +21676,7 @@ define inreg <16 x float> @bitcast_v32bf16_to_v16f32_scalar(<32 x bfloat> inreg 
 ; SI-NEXT:    v_mul_f32_e64 v16, 1.0, s43
 ; SI-NEXT:    v_mul_f32_e64 v39, 1.0, s18
 ; SI-NEXT:    v_mul_f32_e64 v54, 1.0, s19
-; SI-NEXT:    v_mul_f32_e64 v50, 1.0, s20
+; SI-NEXT:    v_mul_f32_e64 v48, 1.0, s20
 ; SI-NEXT:    v_mul_f32_e64 v37, 1.0, s21
 ; SI-NEXT:    v_mul_f32_e64 v35, 1.0, s22
 ; SI-NEXT:    v_mul_f32_e64 v33, 1.0, s23
@@ -21691,15 +21691,15 @@ define inreg <16 x float> @bitcast_v32bf16_to_v16f32_scalar(<32 x bfloat> inreg 
 ; SI-NEXT:    s_cbranch_scc0 .LBB47_4
 ; SI-NEXT:  ; %bb.1: ; %cmp.false
 ; SI-NEXT:    v_lshrrev_b32_e32 v53, 16, v41
-; SI-NEXT:    v_lshrrev_b32_e32 v49, 16, v63
+; SI-NEXT:    v_lshrrev_b32_e32 v51, 16, v63
 ; SI-NEXT:    v_lshr_b64 v[0:1], v[52:53], 16
-; SI-NEXT:    v_lshr_b64 v[1:2], v[48:49], 16
+; SI-NEXT:    v_lshr_b64 v[1:2], v[50:51], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v40, 16, v62
 ; SI-NEXT:    v_lshr_b64 v[2:3], v[39:40], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v55, 16, v61
 ; SI-NEXT:    v_lshr_b64 v[3:4], v[54:55], 16
-; SI-NEXT:    v_lshrrev_b32_e32 v51, 16, v60
-; SI-NEXT:    v_lshr_b64 v[4:5], v[50:51], 16
+; SI-NEXT:    v_lshrrev_b32_e32 v49, 16, v60
+; SI-NEXT:    v_lshr_b64 v[4:5], v[48:49], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v38, 16, v59
 ; SI-NEXT:    v_lshr_b64 v[5:6], v[37:38], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v36, 16, v58
@@ -21732,7 +21732,7 @@ define inreg <16 x float> @bitcast_v32bf16_to_v16f32_scalar(<32 x bfloat> inreg 
 ; SI-NEXT:    v_and_b32_e32 v3, 0xffff0000, v63
 ; SI-NEXT:    v_add_f32_e32 v0, 0x40c00000, v0
 ; SI-NEXT:    v_lshrrev_b32_e32 v1, 16, v1
-; SI-NEXT:    v_and_b32_e32 v2, 0xffff0000, v48
+; SI-NEXT:    v_and_b32_e32 v2, 0xffff0000, v50
 ; SI-NEXT:    v_add_f32_e32 v3, 0x40c00000, v3
 ; SI-NEXT:    v_add_f32_e32 v2, 0x40c00000, v2
 ; SI-NEXT:    v_lshrrev_b32_e32 v3, 16, v3
@@ -21751,7 +21751,7 @@ define inreg <16 x float> @bitcast_v32bf16_to_v16f32_scalar(<32 x bfloat> inreg 
 ; SI-NEXT:    v_lshrrev_b32_e32 v4, 16, v4
 ; SI-NEXT:    v_lshr_b64 v[3:4], v[3:4], 16
 ; SI-NEXT:    v_and_b32_e32 v5, 0xffff0000, v60
-; SI-NEXT:    v_and_b32_e32 v4, 0xffff0000, v50
+; SI-NEXT:    v_and_b32_e32 v4, 0xffff0000, v48
 ; SI-NEXT:    v_add_f32_e32 v5, 0x40c00000, v5
 ; SI-NEXT:    v_add_f32_e32 v4, 0x40c00000, v4
 ; SI-NEXT:    v_lshrrev_b32_e32 v5, 16, v5
@@ -35785,7 +35785,7 @@ define inreg <8 x i64> @bitcast_v32bf16_to_v8i64_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    v_mul_f32_e64 v52, 1.0, s16
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mul_f32_e64 v63, 1.0, s40
-; SI-NEXT:    v_mul_f32_e64 v48, 1.0, s17
+; SI-NEXT:    v_mul_f32_e64 v50, 1.0, s17
 ; SI-NEXT:    v_mul_f32_e64 v62, 1.0, s29
 ; SI-NEXT:    v_mul_f32_e64 v61, 1.0, s28
 ; SI-NEXT:    v_mul_f32_e64 v60, 1.0, s27
@@ -35802,7 +35802,7 @@ define inreg <8 x i64> @bitcast_v32bf16_to_v8i64_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    v_mul_f32_e64 v16, 1.0, s43
 ; SI-NEXT:    v_mul_f32_e64 v39, 1.0, s18
 ; SI-NEXT:    v_mul_f32_e64 v54, 1.0, s19
-; SI-NEXT:    v_mul_f32_e64 v50, 1.0, s20
+; SI-NEXT:    v_mul_f32_e64 v48, 1.0, s20
 ; SI-NEXT:    v_mul_f32_e64 v37, 1.0, s21
 ; SI-NEXT:    v_mul_f32_e64 v35, 1.0, s22
 ; SI-NEXT:    v_mul_f32_e64 v33, 1.0, s23
@@ -35817,15 +35817,15 @@ define inreg <8 x i64> @bitcast_v32bf16_to_v8i64_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    s_cbranch_scc0 .LBB67_4
 ; SI-NEXT:  ; %bb.1: ; %cmp.false
 ; SI-NEXT:    v_lshrrev_b32_e32 v53, 16, v41
-; SI-NEXT:    v_lshrrev_b32_e32 v49, 16, v63
+; SI-NEXT:    v_lshrrev_b32_e32 v51, 16, v63
 ; SI-NEXT:    v_lshr_b64 v[0:1], v[52:53], 16
-; SI-NEXT:    v_lshr_b64 v[1:2], v[48:49], 16
+; SI-NEXT:    v_lshr_b64 v[1:2], v[50:51], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v40, 16, v62
 ; SI-NEXT:    v_lshr_b64 v[2:3], v[39:40], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v55, 16, v61
 ; SI-NEXT:    v_lshr_b64 v[3:4], v[54:55], 16
-; SI-NEXT:    v_lshrrev_b32_e32 v51, 16, v60
-; SI-NEXT:    v_lshr_b64 v[4:5], v[50:51], 16
+; SI-NEXT:    v_lshrrev_b32_e32 v49, 16, v60
+; SI-NEXT:    v_lshr_b64 v[4:5], v[48:49], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v38, 16, v59
 ; SI-NEXT:    v_lshr_b64 v[5:6], v[37:38], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v36, 16, v58
@@ -35858,7 +35858,7 @@ define inreg <8 x i64> @bitcast_v32bf16_to_v8i64_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    v_and_b32_e32 v3, 0xffff0000, v63
 ; SI-NEXT:    v_add_f32_e32 v0, 0x40c00000, v0
 ; SI-NEXT:    v_lshrrev_b32_e32 v1, 16, v1
-; SI-NEXT:    v_and_b32_e32 v2, 0xffff0000, v48
+; SI-NEXT:    v_and_b32_e32 v2, 0xffff0000, v50
 ; SI-NEXT:    v_add_f32_e32 v3, 0x40c00000, v3
 ; SI-NEXT:    v_add_f32_e32 v2, 0x40c00000, v2
 ; SI-NEXT:    v_lshrrev_b32_e32 v3, 16, v3
@@ -35877,7 +35877,7 @@ define inreg <8 x i64> @bitcast_v32bf16_to_v8i64_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    v_lshrrev_b32_e32 v4, 16, v4
 ; SI-NEXT:    v_lshr_b64 v[3:4], v[3:4], 16
 ; SI-NEXT:    v_and_b32_e32 v5, 0xffff0000, v60
-; SI-NEXT:    v_and_b32_e32 v4, 0xffff0000, v50
+; SI-NEXT:    v_and_b32_e32 v4, 0xffff0000, v48
 ; SI-NEXT:    v_add_f32_e32 v5, 0x40c00000, v5
 ; SI-NEXT:    v_add_f32_e32 v4, 0x40c00000, v4
 ; SI-NEXT:    v_lshrrev_b32_e32 v5, 16, v5
@@ -48991,7 +48991,7 @@ define inreg <8 x double> @bitcast_v32bf16_to_v8f64_scalar(<32 x bfloat> inreg %
 ; SI-NEXT:    v_mul_f32_e64 v52, 1.0, s16
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mul_f32_e64 v63, 1.0, s40
-; SI-NEXT:    v_mul_f32_e64 v48, 1.0, s17
+; SI-NEXT:    v_mul_f32_e64 v50, 1.0, s17
 ; SI-NEXT:    v_mul_f32_e64 v62, 1.0, s29
 ; SI-NEXT:    v_mul_f32_e64 v61, 1.0, s28
 ; SI-NEXT:    v_mul_f32_e64 v60, 1.0, s27
@@ -49008,7 +49008,7 @@ define inreg <8 x double> @bitcast_v32bf16_to_v8f64_scalar(<32 x bfloat> inreg %
 ; SI-NEXT:    v_mul_f32_e64 v16, 1.0, s43
 ; SI-NEXT:    v_mul_f32_e64 v39, 1.0, s18
 ; SI-NEXT:    v_mul_f32_e64 v54, 1.0, s19
-; SI-NEXT:    v_mul_f32_e64 v50, 1.0, s20
+; SI-NEXT:    v_mul_f32_e64 v48, 1.0, s20
 ; SI-NEXT:    v_mul_f32_e64 v37, 1.0, s21
 ; SI-NEXT:    v_mul_f32_e64 v35, 1.0, s22
 ; SI-NEXT:    v_mul_f32_e64 v33, 1.0, s23
@@ -49023,15 +49023,15 @@ define inreg <8 x double> @bitcast_v32bf16_to_v8f64_scalar(<32 x bfloat> inreg %
 ; SI-NEXT:    s_cbranch_scc0 .LBB83_4
 ; SI-NEXT:  ; %bb.1: ; %cmp.false
 ; SI-NEXT:    v_lshrrev_b32_e32 v53, 16, v41
-; SI-NEXT:    v_lshrrev_b32_e32 v49, 16, v63
+; SI-NEXT:    v_lshrrev_b32_e32 v51, 16, v63
 ; SI-NEXT:    v_lshr_b64 v[0:1], v[52:53], 16
-; SI-NEXT:    v_lshr_b64 v[1:2], v[48:49], 16
+; SI-NEXT:    v_lshr_b64 v[1:2], v[50:51], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v40, 16, v62
 ; SI-NEXT:    v_lshr_b64 v[2:3], v[39:40], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v55, 16, v61
 ; SI-NEXT:    v_lshr_b64 v[3:4], v[54:55], 16
-; SI-NEXT:    v_lshrrev_b32_e32 v51, 16, v60
-; SI-NEXT:    v_lshr_b64 v[4:5], v[50:51], 16
+; SI-NEXT:    v_lshrrev_b32_e32 v49, 16, v60
+; SI-NEXT:    v_lshr_b64 v[4:5], v[48:49], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v38, 16, v59
 ; SI-NEXT:    v_lshr_b64 v[5:6], v[37:38], 16
 ; SI-NEXT:    v_lshrrev_b32_e32 v36, 16, v58
@@ -49064,7 +49064,7 @@ define inreg <8 x double> @bitcast_v32bf16_to_v8f64_scalar(<32 x bfloat> inreg %
 ; SI-NEXT:    v_and_b32_e32 v3, 0xffff0000, v63
 ; SI-NEXT:    v_add_f32_e32 v0, 0x40c00000, v0
 ; SI-NEXT:    v_lshrrev_b32_e32 v1, 16, v1
-; SI-NEXT:    v_and_b32_e32 v2, 0xffff0000, v48
+; SI-NEXT:    v_and_b32_e32 v2, 0xffff0000, v50
 ; SI-NEXT:    v_add_f32_e32 v3, 0x40c00000, v3
 ; SI-NEXT:    v_add_f32_e32 v2, 0x40c00000, v2
 ; SI-NEXT:    v_lshrrev_b32_e32 v3, 16, v3
@@ -49083,7 +49083,7 @@ define inreg <8 x double> @bitcast_v32bf16_to_v8f64_scalar(<32 x bfloat> inreg %
 ; SI-NEXT:    v_lshrrev_b32_e32 v4, 16, v4
 ; SI-NEXT:    v_lshr_b64 v[3:4], v[3:4], 16
 ; SI-NEXT:    v_and_b32_e32 v5, 0xffff0000, v60
-; SI-NEXT:    v_and_b32_e32 v4, 0xffff0000, v50
+; SI-NEXT:    v_and_b32_e32 v4, 0xffff0000, v48
 ; SI-NEXT:    v_add_f32_e32 v5, 0x40c00000, v5
 ; SI-NEXT:    v_add_f32_e32 v4, 0x40c00000, v4
 ; SI-NEXT:    v_lshrrev_b32_e32 v5, 16, v5
@@ -68872,16 +68872,16 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    s_clause 0x1f
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v37, off, s32 offset:128
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v33, off, s32 offset:124
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v53, off, s32 offset:120
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v66, off, s32 offset:116
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v39, off, s32 offset:120
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v53, off, s32 offset:116
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v38, off, s32 offset:112
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v31, off, s32 offset:108
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v39, off, s32 offset:104
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v33, off, s32 offset:100
+; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v32, off, s32 offset:100
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v48, off, s32 offset:96
-; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v32, off, s32 offset:92
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v33, off, s32 offset:92
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v37, off, s32 offset:88
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v49, off, s32 offset:84
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v38, off, s32 offset:84
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v49, off, s32 offset:80
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v31, off, s32 offset:76
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v50, off, s32 offset:72
@@ -68899,44 +68899,42 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v35, off, s32 offset:44
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v36, off, s32 offset:36
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v35, off, s32 offset:28
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v84, off, s32 offset:24
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v83, off, s32 offset:24
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v97, off, s32 offset:20
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v34, off, s32 offset:12
 ; GFX11-TRUE16-NEXT:    s_clause 0x1
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v34, off, s32 offset:4
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v80, off, s32
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v69, off, s32
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v87.l, v30.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v81.l, v29.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v86.l, v28.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v70.l, v27.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v85.l, v26.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v83.l, v25.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v85.l, v28.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v68.l, v27.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v86.l, v26.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v84.l, v25.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v96.l, v24.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v68.l, v23.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v67.l, v23.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v82.l, v22.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v65.l, v21.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v71.l, v20.l
-; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(13)
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v54.l, v19.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v69.l, v18.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v39.l, v17.l
-; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(12)
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v55.l, v16.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v48.l, v15.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v80.l, v20.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(11)
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v64.l, v14.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v38.l, v13.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v67.l, v12.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v64.l, v19.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v71.l, v18.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v29.l, v17.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v55.l, v16.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v50.l, v15.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v66.l, v14.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v48.l, v13.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v70.l, v12.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v27.l, v11.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v50.l, v10.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v29.l, v9.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v52.l, v10.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v28.l, v9.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v51.l, v8.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v23.l, v7.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v30.l, v6.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v25.l, v5.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v52.l, v4.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v24.l, v3.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v28.l, v2.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v49.l, v6.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v24.l, v5.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v54.l, v4.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v25.l, v3.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v30.l, v2.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v22.l, v1.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v26.l, v0.l
 ; GFX11-TRUE16-NEXT:    s_mov_b32 s0, exec_lo
@@ -68944,13 +68942,13 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v21.h, 8, v37.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v20.h, 8, v38.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v21.l, 8, v39.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v20.l, 8, v48.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.h, 8, v49.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v19.h, 8, v50.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v19.h, 8, v48.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v49.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v20.l, 8, v50.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.l, 8, v51.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.h, 8, v52.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.l, 8, v53.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v54.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.h, 8, v54.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.h, 8, v55.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v19.l, 8, v64.h
 ; GFX11-TRUE16-NEXT:    v_cmpx_ne_u32_e32 0, v100
@@ -68964,35 +68962,35 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(0)
 ; GFX11-TRUE16-NEXT:    s_setpc_b64 s[30:31]
 ; GFX11-TRUE16-NEXT:  .LBB98_3: ; %cmp.false
-; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v28, v24, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v50, v27, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v30, v23, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v69, v54, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v64, v48, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v8, v85, v70, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v30, v25, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v52, v27, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v49, v23, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v71, v64, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v66, v50, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v8, v86, v68, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_perm_b32 v0, v26, v22, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v82, v68, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v82, v67, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v0.h, v2.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v51, v29, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v51, v28, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(0)
-; GFX11-TRUE16-NEXT:    v_perm_b32 v10, v87, v80, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v10, v87, v69, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_and_b16 v9.l, 0xff, v35.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v1, v52, v25, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v1, v54, v24, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v2.h, v4.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v55, v39, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v55, v29, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_and_b16 v11.h, 0xff, v36.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v1.h, v3.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v67, v38, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v70, v48, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v4.h, v6.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v96, v83, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_and_b16 v13.h, 0xff, v32.h
+; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v96, v84, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_and_b16 v13.h, 0xff, v33.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v3.h, v5.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v71, v65, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v80, v65, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v6.h, v8.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v8.l, 0xff, v34.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v14.l, 0xff, v33.h
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v5.h, v7.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v86, v81, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v85, v81, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v7.h, v10.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v10.l, v9.l, v17.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v10.h, 0xff, v36.h
@@ -69000,63 +68998,63 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v12.l, v11.h, v19.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v12.h, 0xff, v32.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v13.l, 0xff, v31.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v14.h, v13.h, v20.l
-; GFX11-TRUE16-NEXT:    v_and_b16 v15.l, 0xff, v33.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v14.h, v13.h, v19.h
+; GFX11-TRUE16-NEXT:    v_and_b16 v15.l, 0xff, v32.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v15.h, 0xff, v31.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v8.h, 0xff, v34.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v8.l, v8.l, v16.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v16.l, v14.l, v21.h
-; GFX11-TRUE16-NEXT:    v_perm_b32 v9, v97, v84, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v9, v97, v83, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v9.h, v10.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v10.l, v10.h, v18.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v10.l, v10.h, v18.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v10.h, v11.l, v17.h
 ; GFX11-TRUE16-NEXT:    v_perm_b32 v11, v99, v98, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v11.h, v12.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v12.l, v12.h, v19.h
-; GFX11-TRUE16-NEXT:    v_or_b16 v12.h, v13.l, v18.h
-; GFX11-TRUE16-NEXT:    v_perm_b32 v13, v49, v37, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_or_b16 v12.l, v12.h, v20.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v12.h, v13.l, v18.l
+; GFX11-TRUE16-NEXT:    v_perm_b32 v13, v38, v37, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v13.h, v14.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v14.l, v15.l, v21.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v14.h, v15.h, v20.h
-; GFX11-TRUE16-NEXT:    v_perm_b32 v15, v66, v53, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v15, v53, v39, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_or_b16 v8.h, v8.h, v16.h
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v15.h, v16.l
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr26_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr22_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr28_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr24_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr52_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr25_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr30_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr25_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr54_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr24_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr49_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr23_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr51_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr29_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr50_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr28_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr52_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr27_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr67_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr38_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr64_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr70_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr48_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr66_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr50_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr55_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr39_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr69_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr54_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr29_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr71_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr64_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr80_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr65_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr82_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr68_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr67_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr96_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr83_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr85_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr70_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr84_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr86_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr68_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr85_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr81_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr87_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr80_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr69_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr34_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr34_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr97_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr84_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr83_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr35_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr36_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr35_hi16
@@ -69065,43 +69063,43 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr36_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr32_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr31_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr49_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr38_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr37_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr32_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr33_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr32_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr31_hi16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr66_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr53_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr39_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr33_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr16_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr16_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr17_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr17_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr19_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr19_hi16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr20_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr19_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr21_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr20_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr21_hi16
 ; GFX11-TRUE16-NEXT:    s_and_not1_saveexec_b32 s0, s0
 ; GFX11-TRUE16-NEXT:    s_cbranch_execz .LBB98_2
 ; GFX11-TRUE16-NEXT:  .LBB98_4: ; %cmp.true
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v66.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v53.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v33.h, 3
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.l, 8, v53.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v33.l, 3
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.l, 8, v39.l
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v32.h, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v31.h, 3
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v49.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v38.l, 3
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v3.l, v82.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v1.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v21.h, v0.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v32.h, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v33.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.h, v21.l, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v15.l, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v15.h, 0x300, v0.h
@@ -69113,14 +69111,14 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v14.l, 0x300, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v14.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v1.l, v0.h
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v20.l, v2.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v19.h, v2.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v31.l, 3
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(8)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v99.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v13.l, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v13.h, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v19.h, v1.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v20.l, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(6)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v36.l, 3
@@ -69128,7 +69126,7 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v98.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v36.h, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v12.l, 0x300, v0.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v18.h, v0.h
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v18.l, v0.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v2.l, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v2.h
@@ -69137,7 +69135,7 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v12.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v19.l, v0.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v11.l, 0x300, v1.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v18.l, v1.h
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v18.h, v1.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(3)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v97.l, 3
@@ -69146,7 +69144,7 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v10.l, 0x300, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v17.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v1.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v84.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v83.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(1)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v34.h, 3
@@ -69156,7 +69154,7 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v17.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v2.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v86.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v85.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v9.l, 0x300, v0.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v9.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v16.l, v1.l
@@ -69170,16 +69168,16 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v1.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(0)
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v80.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v69.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v83.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v85.l, 3
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v84.l
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v86.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v7.l, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v71.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v80.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v1.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v2.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v2.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v70.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v68.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.h, 8, v65.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v6.l, 0x300, v0.l
@@ -69187,51 +69185,51 @@ define <32 x i16> @bitcast_v64i8_to_v32i16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v2.l, v1.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v3.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v2.h, v0.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v68.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v67.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v55.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v6.h, 0x300, v0.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v69.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v71.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v5.l, 0x300, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v1.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v39.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v29.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v54.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v64.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v5.h, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v67.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v70.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v1.h, v1.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v64.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v66.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v2.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v51.l, 3
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.h, 8, v38.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.h, 8, v48.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v1.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.l, 8, v48.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.l, 8, v50.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v2.l, 0xff, v2.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.h, 8, v29.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.h, 8, v28.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v4.l, 0x300, v1.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v2.h, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v3.l, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v4.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v3.h, v2.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v50.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v52.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v3.l, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v52.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v54.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v26.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v1.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v30.l, 3
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v16.h, v28.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v49.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v16.h, v30.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v3.h, 0x300, v1.l
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.l, 8, v27.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.l, 8, v25.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.l, 8, v24.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.l, 8, v23.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v2.h, 0xff, v2.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.h, 8, v22.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v16.h, 0xff, v16.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v24.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v25.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v1.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v16.l, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.h, v17.l, v1.h
@@ -81630,16 +81628,16 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    s_clause 0x1f
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v37, off, s32 offset:128
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v33, off, s32 offset:124
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v53, off, s32 offset:120
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v66, off, s32 offset:116
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v39, off, s32 offset:120
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v53, off, s32 offset:116
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v38, off, s32 offset:112
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v31, off, s32 offset:108
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v39, off, s32 offset:104
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v33, off, s32 offset:100
+; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v32, off, s32 offset:100
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v48, off, s32 offset:96
-; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v32, off, s32 offset:92
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v33, off, s32 offset:92
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v37, off, s32 offset:88
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v49, off, s32 offset:84
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v38, off, s32 offset:84
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v49, off, s32 offset:80
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v31, off, s32 offset:76
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v50, off, s32 offset:72
@@ -81657,44 +81655,42 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v35, off, s32 offset:44
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v36, off, s32 offset:36
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v35, off, s32 offset:28
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v84, off, s32 offset:24
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v83, off, s32 offset:24
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v97, off, s32 offset:20
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v34, off, s32 offset:12
 ; GFX11-TRUE16-NEXT:    s_clause 0x1
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v34, off, s32 offset:4
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v80, off, s32
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v69, off, s32
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v87.l, v30.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v81.l, v29.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v86.l, v28.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v70.l, v27.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v85.l, v26.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v83.l, v25.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v85.l, v28.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v68.l, v27.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v86.l, v26.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v84.l, v25.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v96.l, v24.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v68.l, v23.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v67.l, v23.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v82.l, v22.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v65.l, v21.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v71.l, v20.l
-; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(13)
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v54.l, v19.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v69.l, v18.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v39.l, v17.l
-; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(12)
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v55.l, v16.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v48.l, v15.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v80.l, v20.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(11)
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v64.l, v14.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v38.l, v13.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v67.l, v12.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v64.l, v19.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v71.l, v18.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v29.l, v17.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v55.l, v16.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v50.l, v15.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v66.l, v14.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v48.l, v13.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v70.l, v12.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v27.l, v11.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v50.l, v10.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v29.l, v9.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v52.l, v10.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v28.l, v9.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v51.l, v8.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v23.l, v7.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v30.l, v6.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v25.l, v5.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v52.l, v4.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v24.l, v3.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v28.l, v2.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v49.l, v6.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v24.l, v5.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v54.l, v4.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v25.l, v3.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v30.l, v2.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v22.l, v1.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v26.l, v0.l
 ; GFX11-TRUE16-NEXT:    s_mov_b32 s0, exec_lo
@@ -81702,13 +81698,13 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v21.h, 8, v37.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v20.h, 8, v38.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v21.l, 8, v39.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v20.l, 8, v48.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.h, 8, v49.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v19.h, 8, v50.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v19.h, 8, v48.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v49.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v20.l, 8, v50.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.l, 8, v51.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.h, 8, v52.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.l, 8, v53.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v54.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.h, 8, v54.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.h, 8, v55.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v19.l, 8, v64.h
 ; GFX11-TRUE16-NEXT:    v_cmpx_ne_u32_e32 0, v100
@@ -81722,35 +81718,35 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(0)
 ; GFX11-TRUE16-NEXT:    s_setpc_b64 s[30:31]
 ; GFX11-TRUE16-NEXT:  .LBB106_3: ; %cmp.false
-; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v28, v24, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v50, v27, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v30, v23, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v69, v54, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v64, v48, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v8, v85, v70, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v30, v25, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v52, v27, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v49, v23, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v71, v64, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v66, v50, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v8, v86, v68, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_perm_b32 v0, v26, v22, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v82, v68, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v82, v67, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v0.h, v2.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v51, v29, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v51, v28, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(0)
-; GFX11-TRUE16-NEXT:    v_perm_b32 v10, v87, v80, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v10, v87, v69, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_and_b16 v9.l, 0xff, v35.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v1, v52, v25, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v1, v54, v24, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v2.h, v4.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v55, v39, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v55, v29, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_and_b16 v11.h, 0xff, v36.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v1.h, v3.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v67, v38, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v70, v48, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v4.h, v6.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v96, v83, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_and_b16 v13.h, 0xff, v32.h
+; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v96, v84, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_and_b16 v13.h, 0xff, v33.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v3.h, v5.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v71, v65, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v80, v65, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v6.h, v8.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v8.l, 0xff, v34.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v14.l, 0xff, v33.h
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v5.h, v7.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v86, v81, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v85, v81, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v7.h, v10.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v10.l, v9.l, v17.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v10.h, 0xff, v36.h
@@ -81758,63 +81754,63 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v12.l, v11.h, v19.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v12.h, 0xff, v32.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v13.l, 0xff, v31.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v14.h, v13.h, v20.l
-; GFX11-TRUE16-NEXT:    v_and_b16 v15.l, 0xff, v33.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v14.h, v13.h, v19.h
+; GFX11-TRUE16-NEXT:    v_and_b16 v15.l, 0xff, v32.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v15.h, 0xff, v31.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v8.h, 0xff, v34.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v8.l, v8.l, v16.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v16.l, v14.l, v21.h
-; GFX11-TRUE16-NEXT:    v_perm_b32 v9, v97, v84, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v9, v97, v83, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v9.h, v10.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v10.l, v10.h, v18.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v10.l, v10.h, v18.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v10.h, v11.l, v17.h
 ; GFX11-TRUE16-NEXT:    v_perm_b32 v11, v99, v98, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v11.h, v12.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v12.l, v12.h, v19.h
-; GFX11-TRUE16-NEXT:    v_or_b16 v12.h, v13.l, v18.h
-; GFX11-TRUE16-NEXT:    v_perm_b32 v13, v49, v37, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_or_b16 v12.l, v12.h, v20.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v12.h, v13.l, v18.l
+; GFX11-TRUE16-NEXT:    v_perm_b32 v13, v38, v37, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v13.h, v14.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v14.l, v15.l, v21.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v14.h, v15.h, v20.h
-; GFX11-TRUE16-NEXT:    v_perm_b32 v15, v66, v53, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v15, v53, v39, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_or_b16 v8.h, v8.h, v16.h
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v15.h, v16.l
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr26_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr22_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr28_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr24_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr52_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr25_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr30_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr25_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr54_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr24_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr49_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr23_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr51_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr29_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr50_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr28_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr52_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr27_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr67_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr38_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr64_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr70_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr48_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr66_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr50_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr55_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr39_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr69_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr54_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr29_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr71_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr64_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr80_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr65_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr82_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr68_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr67_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr96_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr83_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr85_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr70_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr84_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr86_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr68_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr85_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr81_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr87_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr80_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr69_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr34_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr34_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr97_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr84_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr83_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr35_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr36_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr35_hi16
@@ -81823,43 +81819,43 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr36_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr32_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr31_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr49_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr38_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr37_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr32_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr33_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr32_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr31_hi16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr66_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr53_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr39_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr33_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr16_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr16_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr17_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr17_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr19_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr19_hi16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr20_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr19_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr21_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr20_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr21_hi16
 ; GFX11-TRUE16-NEXT:    s_and_not1_saveexec_b32 s0, s0
 ; GFX11-TRUE16-NEXT:    s_cbranch_execz .LBB106_2
 ; GFX11-TRUE16-NEXT:  .LBB106_4: ; %cmp.true
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v66.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v53.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v33.h, 3
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.l, 8, v53.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v33.l, 3
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.l, 8, v39.l
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v32.h, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v31.h, 3
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v49.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v38.l, 3
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v3.l, v82.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v1.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v21.h, v0.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v32.h, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v33.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.h, v21.l, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v15.l, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v15.h, 0x300, v0.h
@@ -81871,14 +81867,14 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v14.l, 0x300, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v14.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v1.l, v0.h
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v20.l, v2.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v19.h, v2.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v31.l, 3
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(8)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v99.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v13.l, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v13.h, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v19.h, v1.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v20.l, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(6)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v36.l, 3
@@ -81886,7 +81882,7 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v98.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v36.h, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v12.l, 0x300, v0.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v18.h, v0.h
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v18.l, v0.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v2.l, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v2.h
@@ -81895,7 +81891,7 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v12.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v19.l, v0.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v11.l, 0x300, v1.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v18.l, v1.h
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v18.h, v1.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(3)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v97.l, 3
@@ -81904,7 +81900,7 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v10.l, 0x300, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v17.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v1.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v84.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v83.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(1)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v34.h, 3
@@ -81914,7 +81910,7 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v17.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v2.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v86.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v85.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v9.l, 0x300, v0.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v9.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v16.l, v1.l
@@ -81928,16 +81924,16 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v1.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(0)
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v80.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v69.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v83.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v85.l, 3
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v84.l
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v86.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v7.l, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v71.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v80.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v1.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v2.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v2.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v70.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v68.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.h, 8, v65.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v6.l, 0x300, v0.l
@@ -81945,51 +81941,51 @@ define <32 x half> @bitcast_v64i8_to_v32f16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v2.l, v1.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v3.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v2.h, v0.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v68.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v67.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v55.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v6.h, 0x300, v0.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v69.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v71.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v5.l, 0x300, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v1.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v39.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v29.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v54.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v64.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v5.h, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v67.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v70.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v1.h, v1.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v64.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v66.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v2.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v51.l, 3
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.h, 8, v38.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.h, 8, v48.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v1.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.l, 8, v48.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.l, 8, v50.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v2.l, 0xff, v2.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.h, 8, v29.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.h, 8, v28.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v4.l, 0x300, v1.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v2.h, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v3.l, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v4.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v3.h, v2.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v50.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v52.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v3.l, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v52.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v54.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v26.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v1.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v30.l, 3
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v16.h, v28.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v49.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v16.h, v30.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v3.h, 0x300, v1.l
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.l, 8, v27.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.l, 8, v25.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.l, 8, v24.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.l, 8, v23.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v2.h, 0xff, v2.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.h, 8, v22.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v16.h, 0xff, v16.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v24.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v25.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v1.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v16.l, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.h, v17.l, v1.h
@@ -92418,16 +92414,16 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    s_clause 0x1f
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v37, off, s32 offset:128
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v33, off, s32 offset:124
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v53, off, s32 offset:120
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v66, off, s32 offset:116
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v39, off, s32 offset:120
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v53, off, s32 offset:116
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v38, off, s32 offset:112
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v31, off, s32 offset:108
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v39, off, s32 offset:104
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v33, off, s32 offset:100
+; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v32, off, s32 offset:100
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v48, off, s32 offset:96
-; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v32, off, s32 offset:92
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v33, off, s32 offset:92
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v37, off, s32 offset:88
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v49, off, s32 offset:84
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v38, off, s32 offset:84
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v49, off, s32 offset:80
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v31, off, s32 offset:76
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v50, off, s32 offset:72
@@ -92445,44 +92441,42 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v35, off, s32 offset:44
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v36, off, s32 offset:36
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v35, off, s32 offset:28
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v84, off, s32 offset:24
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v83, off, s32 offset:24
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v97, off, s32 offset:20
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v34, off, s32 offset:12
 ; GFX11-TRUE16-NEXT:    s_clause 0x1
 ; GFX11-TRUE16-NEXT:    scratch_load_d16_hi_b16 v34, off, s32 offset:4
-; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v80, off, s32
+; GFX11-TRUE16-NEXT:    scratch_load_d16_b16 v69, off, s32
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v87.l, v30.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v81.l, v29.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v86.l, v28.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v70.l, v27.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v85.l, v26.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v83.l, v25.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v85.l, v28.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v68.l, v27.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v86.l, v26.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v84.l, v25.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v96.l, v24.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v68.l, v23.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v67.l, v23.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v82.l, v22.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v65.l, v21.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v71.l, v20.l
-; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(13)
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v54.l, v19.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v69.l, v18.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v39.l, v17.l
-; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(12)
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v55.l, v16.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v48.l, v15.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v80.l, v20.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(11)
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v64.l, v14.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v38.l, v13.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v67.l, v12.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v64.l, v19.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v71.l, v18.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v29.l, v17.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v55.l, v16.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v50.l, v15.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v66.l, v14.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v48.l, v13.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v70.l, v12.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v27.l, v11.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v50.l, v10.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v29.l, v9.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v52.l, v10.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v28.l, v9.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v51.l, v8.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v23.l, v7.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v30.l, v6.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v25.l, v5.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v52.l, v4.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v24.l, v3.l
-; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v28.l, v2.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v49.l, v6.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v24.l, v5.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v54.l, v4.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v25.l, v3.l
+; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v30.l, v2.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v22.l, v1.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v26.l, v0.l
 ; GFX11-TRUE16-NEXT:    s_mov_b32 s0, exec_lo
@@ -92490,13 +92484,13 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v21.h, 8, v37.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v20.h, 8, v38.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v21.l, 8, v39.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v20.l, 8, v48.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.h, 8, v49.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v19.h, 8, v50.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v19.h, 8, v48.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v49.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v20.l, 8, v50.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.l, 8, v51.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.h, 8, v52.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.l, 8, v53.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v54.h
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.h, 8, v54.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.h, 8, v55.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v19.l, 8, v64.h
 ; GFX11-TRUE16-NEXT:    v_cmpx_ne_u32_e32 0, v100
@@ -92510,35 +92504,35 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(0)
 ; GFX11-TRUE16-NEXT:    s_setpc_b64 s[30:31]
 ; GFX11-TRUE16-NEXT:  .LBB110_3: ; %cmp.false
-; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v28, v24, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v50, v27, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v30, v23, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v69, v54, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v64, v48, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v8, v85, v70, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v30, v25, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v52, v27, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v49, v23, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v71, v64, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v66, v50, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v8, v86, v68, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_perm_b32 v0, v26, v22, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v82, v68, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v82, v67, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v0.h, v2.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v51, v29, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v2, v51, v28, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(0)
-; GFX11-TRUE16-NEXT:    v_perm_b32 v10, v87, v80, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v10, v87, v69, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_and_b16 v9.l, 0xff, v35.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v1, v52, v25, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v1, v54, v24, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v2.h, v4.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v55, v39, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v4, v55, v29, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_and_b16 v11.h, 0xff, v36.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v1.h, v3.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v67, v38, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v3, v70, v48, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v4.h, v6.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v96, v83, 0xc0c0004
-; GFX11-TRUE16-NEXT:    v_and_b16 v13.h, 0xff, v32.h
+; GFX11-TRUE16-NEXT:    v_perm_b32 v6, v96, v84, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_and_b16 v13.h, 0xff, v33.l
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v3.h, v5.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v71, v65, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v5, v80, v65, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v6.h, v8.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v8.l, 0xff, v34.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v14.l, 0xff, v33.h
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v5.h, v7.l
-; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v86, v81, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v7, v85, v81, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v7.h, v10.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v10.l, v9.l, v17.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v10.h, 0xff, v36.h
@@ -92546,63 +92540,63 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v12.l, v11.h, v19.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v12.h, 0xff, v32.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v13.l, 0xff, v31.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v14.h, v13.h, v20.l
-; GFX11-TRUE16-NEXT:    v_and_b16 v15.l, 0xff, v33.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v14.h, v13.h, v19.h
+; GFX11-TRUE16-NEXT:    v_and_b16 v15.l, 0xff, v32.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v15.h, 0xff, v31.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v8.h, 0xff, v34.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v8.l, v8.l, v16.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v16.l, v14.l, v21.h
-; GFX11-TRUE16-NEXT:    v_perm_b32 v9, v97, v84, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v9, v97, v83, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v9.h, v10.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v10.l, v10.h, v18.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v10.l, v10.h, v18.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v10.h, v11.l, v17.h
 ; GFX11-TRUE16-NEXT:    v_perm_b32 v11, v99, v98, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v11.h, v12.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v12.l, v12.h, v19.h
-; GFX11-TRUE16-NEXT:    v_or_b16 v12.h, v13.l, v18.h
-; GFX11-TRUE16-NEXT:    v_perm_b32 v13, v49, v37, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_or_b16 v12.l, v12.h, v20.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v12.h, v13.l, v18.l
+; GFX11-TRUE16-NEXT:    v_perm_b32 v13, v38, v37, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v13.h, v14.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v14.l, v15.l, v21.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v14.h, v15.h, v20.h
-; GFX11-TRUE16-NEXT:    v_perm_b32 v15, v66, v53, 0xc0c0004
+; GFX11-TRUE16-NEXT:    v_perm_b32 v15, v53, v39, 0xc0c0004
 ; GFX11-TRUE16-NEXT:    v_or_b16 v8.h, v8.h, v16.h
 ; GFX11-TRUE16-NEXT:    v_mov_b16_e32 v15.h, v16.l
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr26_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr22_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr28_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr24_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr52_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr25_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr30_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr25_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr54_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr24_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr49_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr23_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr51_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr29_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr50_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr28_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr52_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr27_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr67_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr38_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr64_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr70_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr48_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr66_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr50_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr55_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr39_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr69_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr54_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr29_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr71_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr64_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr80_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr65_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr82_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr68_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr67_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr96_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr83_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr85_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr70_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr84_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr86_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr68_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr85_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr81_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr87_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr80_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr69_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr34_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr34_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr97_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr84_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr83_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr35_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr36_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr35_hi16
@@ -92611,43 +92605,43 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr36_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr32_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr31_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr49_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr38_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr37_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr32_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr33_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr32_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr31_hi16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr66_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr53_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr39_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr33_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr16_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr16_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr17_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr17_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr19_lo16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr19_hi16
-; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr20_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr18_lo16
+; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr19_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr21_lo16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr20_hi16
 ; GFX11-TRUE16-NEXT:    ; implicit-def: $vgpr21_hi16
 ; GFX11-TRUE16-NEXT:    s_and_not1_saveexec_b32 s0, s0
 ; GFX11-TRUE16-NEXT:    s_cbranch_execz .LBB110_2
 ; GFX11-TRUE16-NEXT:  .LBB110_4: ; %cmp.true
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v66.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v53.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v33.h, 3
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.l, 8, v53.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v33.l, 3
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.l, 8, v39.l
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v32.h, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v31.h, 3
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v49.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v38.l, 3
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v3.l, v82.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v1.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v21.h, v0.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v32.h, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v33.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.h, v21.l, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v15.l, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v15.h, 0x300, v0.h
@@ -92659,14 +92653,14 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v14.l, 0x300, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v14.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v1.l, v0.h
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v20.l, v2.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v19.h, v2.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v31.l, 3
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(8)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v99.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v13.l, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v13.h, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v19.h, v1.l
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v20.l, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(6)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v36.l, 3
@@ -92674,7 +92668,7 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v98.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v36.h, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v12.l, 0x300, v0.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v18.h, v0.h
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v18.l, v0.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v2.l, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v2.h
@@ -92683,7 +92677,7 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v12.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v19.l, v0.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v11.l, 0x300, v1.l
-; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v18.l, v1.h
+; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v18.h, v1.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(3)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v97.l, 3
@@ -92692,7 +92686,7 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v10.l, 0x300, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v17.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v1.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v84.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v83.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(1)
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v34.h, 3
@@ -92702,7 +92696,7 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v17.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v2.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v86.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v85.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v9.l, 0x300, v0.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v9.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v16.l, v1.l
@@ -92716,16 +92710,16 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v1.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
 ; GFX11-TRUE16-NEXT:    s_waitcnt vmcnt(0)
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v80.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v69.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v83.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v85.l, 3
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v84.l
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v86.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v7.l, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v71.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v80.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v1.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v2.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v2.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v70.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v68.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.h, 8, v65.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v6.l, 0x300, v0.l
@@ -92733,51 +92727,51 @@ define <32 x bfloat> @bitcast_v64i8_to_v32bf16(<64 x i8> %a, i32 %b) {
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v2.l, v1.h
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v3.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v2.h, v0.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v68.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v67.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v55.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v6.h, 0x300, v0.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v69.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.l, v71.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v5.l, 0x300, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v1.h, v1.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.l, 0xff, v2.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v39.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.h, 8, v29.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v0.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v54.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.l, 8, v64.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v5.h, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v67.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v70.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v1.h, v1.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v64.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v66.l, 3
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v2.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, v51.l, 3
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.h, 8, v38.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v2.h, 8, v48.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v1.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.l, 8, v48.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.l, 8, v50.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v2.l, 0xff, v2.l
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.h, 8, v29.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v3.h, 8, v28.l
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v4.l, 0x300, v1.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v2.h, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.l, v3.l, v1.h
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v4.h, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v3.h, v2.l
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v50.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v52.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v3.l, 0x300, v0.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v52.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v0.h, v54.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.h, v26.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v2.l, 0x300, v0.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.l, 0xff, v1.h
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v30.l, 3
-; GFX11-TRUE16-NEXT:    v_add_nc_u16 v16.h, v28.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v1.h, v49.l, 3
+; GFX11-TRUE16-NEXT:    v_add_nc_u16 v16.h, v30.l, 3
 ; GFX11-TRUE16-NEXT:    v_add_nc_u16 v3.h, 0x300, v1.l
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v1.l, 8, v27.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v0.h, 0xff, v0.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.l, 8, v25.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v16.l, 8, v24.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v1.h, 0xff, v1.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.l, 8, v23.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v2.h, 0xff, v2.h
 ; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v17.h, 8, v22.l
 ; GFX11-TRUE16-NEXT:    v_and_b16 v16.h, 0xff, v16.h
-; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v24.l
+; GFX11-TRUE16-NEXT:    v_lshlrev_b16 v18.l, 8, v25.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.l, v1.l, v0.l
 ; GFX11-TRUE16-NEXT:    v_or_b16 v0.h, v16.l, v0.h
 ; GFX11-TRUE16-NEXT:    v_or_b16 v1.h, v17.l, v1.h
