@@ -26,12 +26,13 @@ for header in public_headers:
 {lit_header_restrictions.get(header, '')}
 {lit_header_undeprecations.get(header, '')}
 
+// FIXME: Enable -Wweak-vtables again once https://llvm.org/PR195110 has been fixed
 // TODO: run clang-tidy with modules enabled once they are supported
 // RUN: %{{clang-tidy}} %s --warnings-as-errors=*                                           \\
 // RUN:                    -header-filter=.*                                                \\
 // RUN:                    --config-file=%{{libcxx-dir}}/.clang-tidy                        \\
 // RUN:                    --load=%{{test-tools-dir}}/clang_tidy_checks/libcxx-tidy.plugin  \\
-// RUN:                    -- -Wweak-vtables %{{flags}} %{{compile_flags}} -fno-modules
+// RUN:                    -- %{{flags}} %{{compile_flags}} -fno-modules
 
 #include <{header}>
 """)
