@@ -694,7 +694,7 @@ exit:
 ; Vectorizeable, requires improvements in dereferenceability checks
 define void @uncountable_exit_with_constant_nonunit_stride(ptr dereferenceable(4000) noalias %array, ptr align 2 dereferenceable(4000) readonly %pred) {
 ; CHECK-LABEL: LV: Checking a loop in 'uncountable_exit_with_constant_nonunit_stride'
-; CHECK        LV: We can vectorize this loop!
+; CHECK:       LV: We can vectorize this loop!
 ; CHECK:       LV: Not vectorizing: unable to calculate the loop count due to complex control flow.
 entry:
   br label %for.body
