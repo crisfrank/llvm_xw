@@ -4160,13 +4160,11 @@ static bool handleUncountableExitsWithSideEffects(
   VPRecipeBase *CondR = (*Cond)->getDefiningRecipe();
   bool CondMoveNeeded = CondR->getParent() != HeaderVPBB;
   VPDominatorTree VPDT(Plan);
-  for (VPRecipeBase &R : make_early_inc_range(*HeaderVPBB)) {
+  for (VPRecipeBase &R : *HeaderVPBB) {
     if (&R == CondLoad)
       continue;
 
-    if (match(&R, m_CombineOr(m_VPInstruction<Instruction::Load>(m_VPValue()),
-                              m_VPInstruction<Instruction::Store>(
-                                  m_VPValue(), m_VPValue())))) {
+    if (R.mayReadOrWriteMemory()) {
       if (!VPDT.properlyDominates(CondR, &R)) {
         CondMoveNeeded = true;
         InsertIt = R.getIterator();
@@ -4203,19 +4201,21 @@ static bool handleUncountableExitsWithSideEffects(
   ReversePostOrderTraversal<VPBlockShallowTraversalWrapper<VPBlockBase *>> RPOT(
       HeaderVPBB);
   for (VPBasicBlock *VPBB : VPBlockUtils::blocksOnly<VPBasicBlock>(RPOT)) {
-    for (VPRecipeBase &R : make_early_inc_range(*VPBB)) {
+    for (VPRecipeBase &R : *VPBB) {
       if (&R == CondLoad)
         continue;
 
-      if (match(&R, m_CombineOr(m_VPInstruction<Instruction::Load>(m_VPValue()),
-                                m_VPInstruction<Instruction::Store>(
-                                    m_VPValue(), m_VPValue())))) {
+      if (R.mayReadOrWriteMemory()) {
         // TODO: Handle conditional memory operations in the loop.
         if (!VPDT.dominates(R.getParent(), LatchVPBB))
           return false;
         cast<VPInstruction>(&R)->addMask(Mask);
       }
     }
+
+    // Stop processing at the end of the vector loop.
+    if (VPBB == LatchVPBB)
+      break;
   }
 
   // Update middle block branch to compare (IV + however many lanes were active)
