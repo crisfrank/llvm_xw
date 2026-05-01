@@ -740,7 +740,8 @@ public:
   /// \return An upper bound for the vectorization factors (both fixed and
   /// scalable). If the factors are 0, vectorization and interleaving should be
   /// avoided up front.
-  FixedScalableVFPair computeMaxVF(ElementCount UserVF, unsigned UserIC);
+  FixedScalableVFPair computeMaxVF(ElementCount UserVF, unsigned UserIC,
+                                   ElementCount TC, unsigned MaxTC);
 
   /// Memory access instruction may be vectorized in more than one way.
   /// Form of instruction after vectorization depends on cost.
@@ -2785,51 +2786,8 @@ void LoopVectorizationCostModel::collectLoopUniforms(ElementCount VF) {
 }
 
 FixedScalableVFPair
-LoopVectorizationCostModel::computeMaxVF(ElementCount UserVF, unsigned UserIC) {
-  if (Legal->getRuntimePointerChecking()->Need && TTI.hasBranchDivergence()) {
-    // TODO: It may be useful to do since it's still likely to be dynamically
-    // uniform if the target can skip.
-    LoopVectorizationUtils::reportVectorizationFailure(
-        Hints->vectorizeAnalysisPassName(),
-        "Not inserting runtime ptr check for divergent target",
-        "runtime pointer checks needed. Not enabled for divergent target",
-        "CantVersionLoopWithDivergentTarget", ORE, TheLoop);
-    return FixedScalableVFPair::getNone();
-  }
-
-  ScalarEvolution *SE = PSE.getSE();
-  ElementCount TC = getSmallConstantTripCount(SE, TheLoop);
-  unsigned MaxTC = PSE.getSmallConstantMaxTripCount();
-  if (!MaxTC &&
-      EpilogueLoweringStatus == LoopVectorizationUtils::EpilogueAllowed)
-    MaxTC = getMaxTCFromNonZeroRange(PSE, TheLoop);
-  LLVM_DEBUG(dbgs() << "LV: Found trip count: " << TC << '\n');
-  if (TC != ElementCount::getFixed(MaxTC))
-    LLVM_DEBUG(dbgs() << "LV: Found maximum trip count: " << MaxTC << '\n');
-  if (TC.isScalar()) {
-    LoopVectorizationUtils::reportVectorizationFailure(
-        Hints->vectorizeAnalysisPassName(), "Single iteration (non) loop",
-        "loop trip count is one, irrelevant for vectorization",
-        "SingleIterationLoop", ORE, TheLoop);
-    return FixedScalableVFPair::getNone();
-  }
-
-  // If BTC matches the widest induction type and is -1 then the trip count
-  // computation will wrap to 0 and the vector trip count will be 0. Do not try
-  // to vectorize.
-  const SCEV *BTC = SE->getBackedgeTakenCount(TheLoop);
-  if (!isa<SCEVCouldNotCompute>(BTC) &&
-      BTC->getType()->getScalarSizeInBits() >=
-          Legal->getWidestInductionType()->getScalarSizeInBits() &&
-      SE->isKnownPredicate(CmpInst::ICMP_EQ, BTC,
-                           SE->getMinusOne(BTC->getType()))) {
-    LoopVectorizationUtils::reportVectorizationFailure(
-        Hints->vectorizeAnalysisPassName(), "Trip count computation wrapped",
-        "backedge-taken count is -1, loop trip count wrapped to 0",
-        "TripCountWrapped", ORE, TheLoop);
-    return FixedScalableVFPair::getNone();
-  }
-
+LoopVectorizationCostModel::computeMaxVF(ElementCount UserVF, unsigned UserIC,
+                                         ElementCount TC, unsigned MaxTC) {
   assert(WideningDecisions.empty() && CallWideningDecisions.empty() &&
          Uniforms.empty() && Scalars.empty() &&
          "No cost-modeling decisions should have been taken at this point");
@@ -2890,14 +2848,14 @@ LoopVectorizationCostModel::computeMaxVF(ElementCount UserVF, unsigned UserIC) {
       MaxPowerOf2RuntimeVF = std::nullopt; // Stick with tail-folding for now.
   }
 
-  auto NoScalarEpilogueNeeded = [this, &UserIC](unsigned MaxVF) {
+  ScalarEvolution *SE = PSE.getSE();
+  auto NoScalarEpilogueNeeded = [this, &UserIC, SE](unsigned MaxVF) {
     // Return false if the loop is neither a single-latch-exit loop nor an
     // early-exit loop as tail-folding is not supported in that case.
     if (TheLoop->getExitingBlock() != TheLoop->getLoopLatch() &&
         !Legal->hasUncountableEarlyExit())
       return false;
     unsigned MaxVFtimesIC = UserIC ? MaxVF * UserIC : MaxVF;
-    ScalarEvolution *SE = PSE.getSE();
     // Calling getSymbolicMaxBackedgeTakenCount enables support for loops
     // with uncountable exits. For countable loops, the symbolic maximum must
     // remain identical to the known back-edge taken count.
@@ -2943,7 +2901,7 @@ LoopVectorizationCostModel::computeMaxVF(ElementCount UserVF, unsigned UserIC) {
 
     LoopVectorizationUtils::reportVectorizationFailure(
         Hints->vectorizeAnalysisPassName(),
-        "The trip count is below the minial threshold value.",
+        "The trip count is below the minimal threshold value.",
         "loop trip count is too low, avoiding vectorization", "LowTripCount",
         ORE, TheLoop);
     return FixedScalableVFPair::getNone();
@@ -5676,7 +5634,24 @@ void LoopVectorizationPlanner::plan(ElementCount UserVF, unsigned UserIC) {
   CM.collectValuesToIgnore();
   Config.collectElementTypesForWidening(&CM.ValuesToIgnore);
 
-  FixedScalableVFPair MaxFactors = CM.computeMaxVF(UserVF, UserIC);
+  if (!Config.checkVectorizationPreconditions())
+    return;
+
+  ElementCount TC = getSmallConstantTripCount(PSE.getSE(), OrigLoop);
+  LLVM_DEBUG(dbgs() << "LV: Found trip count: " << TC << '\n');
+  unsigned MaxTC = PSE.getSmallConstantMaxTripCount();
+  if (!MaxTC && CM.isEpilogueAllowed())
+    MaxTC = getMaxTCFromNonZeroRange(PSE, OrigLoop);
+  if (TC != ElementCount::getFixed(MaxTC))
+    LLVM_DEBUG(dbgs() << "LV: Found maximum trip count: " << MaxTC << '\n');
+  if (TC.isScalar()) {
+    LoopVectorizationUtils::reportVectorizationFailure(
+        Hints.vectorizeAnalysisPassName(), "Single iteration (non) loop",
+        "loop trip count is one, irrelevant for vectorization",
+        "SingleIterationLoop", ORE, OrigLoop);
+    return;
+  }
+  FixedScalableVFPair MaxFactors = CM.computeMaxVF(UserVF, UserIC, TC, MaxTC);
   if (!MaxFactors) // Cases that should not to be vectorized nor interleaved.
     return;
 
