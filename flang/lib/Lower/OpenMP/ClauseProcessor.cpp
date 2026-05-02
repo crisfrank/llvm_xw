@@ -523,12 +523,26 @@ bool ClauseProcessor::processInclusive(
 }
 
 bool ClauseProcessor::processInitializer(
-    lower::SymMap &symMap,
-    ReductionProcessor::GenInitValueCBTy &genInitValueCB) const {
+    lower::SymMap &symMap, ReductionProcessor::GenInitValueCBTy &genInitValueCB,
+    const parser::OmpStylizedInstance *parserInitInstance) const {
   if (auto *clause = findUniqueClause<omp::clause::Initializer>()) {
-    genInitValueCB = [&, clause](fir::FirOpBuilder &builder, mlir::Location loc,
-                                 mlir::Type type, mlir::Value moldArg,
-                                 mlir::Value privArg) {
+    // Extract the typed assignment from the parser-level instance, if
+    // the initializer is an assignment statement (as opposed to a call).
+    const evaluate::Assignment *assign = nullptr;
+    if (parserInitInstance) {
+      const auto &instance = std::get<parser::OmpStylizedInstance::Instance>(
+          parserInitInstance->t);
+      if (const auto *assignStmt =
+              std::get_if<parser::AssignmentStmt>(&instance.u)) {
+        if (auto *wrapper = assignStmt->typedAssignment.get())
+          if (wrapper->v)
+            assign = &*wrapper->v;
+      }
+    }
+    genInitValueCB = [&, clause, assign](fir::FirOpBuilder &builder,
+                                         mlir::Location loc, mlir::Type type,
+                                         mlir::Value moldArg,
+                                         mlir::Value privArg) {
       lower::SymMapScope scope(symMap);
       mlir::Value ompPrivVar;
       const StylizedInstance &inst = clause->v.front();
@@ -598,6 +612,27 @@ bool ClauseProcessor::processInitializer(
                         exprResult.getType()))
                   if (ompPrivVar.getType() == refType)
                     exprResult = fir::LoadOp::create(builder, loc, exprResult);
+                // For component-level initializer assignments (e.g.
+                // omp_priv%member = 0), the assignment was not performed
+                // during expression lowering since convertExprToValue only
+                // evaluates the RHS value.  The result type won't match the
+                // reduction variable type.  Use the typed assignment LHS to
+                // store to the correct component, then return null to skip
+                // the downstream whole-variable store.
+                if (privArg && exprResult.getType() !=
+                                   fir::unwrapRefType(privArg.getType())) {
+                  if (assign) {
+                    lower::StatementContext assignCtx;
+                    hlfir::Entity lhsEntity = lower::convertExprToHLFIR(
+                        loc, converter, assign->lhs, symMap, assignCtx);
+                    hlfir::AssignOp::create(builder, loc, exprResult,
+                                            lhsEntity);
+                    assignCtx.finalizeAndPop();
+                  } else {
+                    fir::StoreOp::create(builder, loc, exprResult, ompPrivVar);
+                  }
+                  return mlir::Value{};
+                }
                 return exprResult;
               }},
           initExpr.u);
