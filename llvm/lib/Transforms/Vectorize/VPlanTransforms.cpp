@@ -6543,7 +6543,7 @@ findVectorVariant(CallInst *CI, ArrayRef<VPValue *> Args, ElementCount VF,
 namespace {
 /// The outcome of choosing how to widen a call at a given VF.
 struct CallWideningDecision {
-  using KindTy = VPCostContext::CallWideningKind;
+  enum class KindTy { Scalarize, Intrinsic, VectorVariant };
   KindTy Kind = KindTy::Scalarize;
   /// Set when Kind == VectorVariant.
   Function *Variant = nullptr;
@@ -6662,17 +6662,6 @@ void VPlanTransforms::makeCallWideningDecisions(VPlan &Plan, VFRange &Range,
 
       if (!Recipe)
         Recipe = RecipeBuilder.handleReplication(VPI, Range);
-
-      assert(all_of(Range,
-                    [&](ElementCount VF) {
-                      Intrinsic::ID IID =
-                          getVectorIntrinsicIDForCall(CI, &CostCtx.TLI);
-                      if (IID && VPCostContext::isFreeScalarIntrinsic(IID))
-                        return true;
-                      auto Legacy = CostCtx.getLegacyCallKind(CI, VF);
-                      return !Legacy || *Legacy == Decision.Kind;
-                    }) &&
-             "VPlan call widening decision must match legacy decision");
 
       Recipe->insertBefore(VPI);
       VPI->replaceAllUsesWith(Recipe->getVPSingleValue());
