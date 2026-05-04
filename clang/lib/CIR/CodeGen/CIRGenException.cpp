@@ -306,10 +306,15 @@ static void initCatchParam(CIRGenFunction &cgf, CIRGenBuilderTy &builder,
   CanQualType catchType =
       cgf.cgm.getASTContext().getCanonicalType(catchParam.getType());
   cir::InitCatchKind kind;
+  bool shouldInitFromExnDirectly = false;
 
   // If we're catching by reference, we can just cast the object
   // pointer to the appropriate pointer.
   if (isa<ReferenceType>(catchType)) {
+    QualType caughtType = cast<ReferenceType>(catchType)->getPointeeType();
+    if (const PointerType *ptr = dyn_cast<PointerType>(caughtType)) {
+      shouldInitFromExnDirectly = !ptr->getPointeeType()->isRecordType();
+    }
     kind = cir::InitCatchKind::Reference;
   } else {
     cir::TypeEvaluationKind tek = cgf.getEvaluationKind(catchType);
@@ -341,7 +346,8 @@ static void initCatchParam(CIRGenFunction &cgf, CIRGenBuilderTy &builder,
 
   mlir::Value exnPtr = callBeginCatch(cgf, ehToken, builder.getVoidPtrTy());
   CIRGenFunction::AutoVarEmission var = cgf.emitAutoVarAlloca(catchParam);
-  cir::InitCatchParamOp::create(builder, cgf.getLoc(loc), exnPtr,
+  mlir::Value initExnSrc = shouldInitFromExnDirectly ? ehToken : exnPtr;
+  cir::InitCatchParamOp::create(builder, cgf.getLoc(loc), initExnSrc,
                                 var.getAllocatedAddress().getPointer(), kind);
   cgf.emitAutoVarCleanups(var);
 }
