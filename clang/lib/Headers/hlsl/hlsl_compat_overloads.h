@@ -360,6 +360,21 @@ constexpr bool isnan(double V) { return isnan((float)V); }
 constexpr bool2 isnan(double2 V) { return isnan((float2)V); }
 constexpr bool3 isnan(double3 V) { return isnan((float3)V); }
 constexpr bool4 isnan(double4 V) { return isnan((float4)V); }
+constexpr bool1x2 isnan(double1x2 V) { return isnan((float1x2)V); }
+constexpr bool1x3 isnan(double1x3 V) { return isnan((float1x3)V); }
+constexpr bool1x4 isnan(double1x4 V) { return isnan((float1x4)V); }
+constexpr bool2x1 isnan(double2x1 V) { return isnan((float2x1)V); }
+constexpr bool2x2 isnan(double2x2 V) { return isnan((float2x2)V); }
+constexpr bool2x3 isnan(double2x3 V) { return isnan((float2x3)V); }
+constexpr bool2x4 isnan(double2x4 V) { return isnan((float2x4)V); }
+constexpr bool3x1 isnan(double3x1 V) { return isnan((float3x1)V); }
+constexpr bool3x2 isnan(double3x2 V) { return isnan((float3x2)V); }
+constexpr bool3x3 isnan(double3x3 V) { return isnan((float3x3)V); }
+constexpr bool3x4 isnan(double3x4 V) { return isnan((float3x4)V); }
+constexpr bool4x1 isnan(double4x1 V) { return isnan((float4x1)V); }
+constexpr bool4x2 isnan(double4x2 V) { return isnan((float4x2)V); }
+constexpr bool4x3 isnan(double4x3 V) { return isnan((float4x3)V); }
+constexpr bool4x4 isnan(double4x4 V) { return isnan((float4x4)V); }
 
 //===----------------------------------------------------------------------===//
 // lerp builtins overloads
