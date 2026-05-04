@@ -554,6 +554,8 @@ bool RISCVLoadStoreOpt::tryToMergeZeroStInst(
     return false;
 
   // Skip if there is no wider store on this target (e.g. SW on RV32).
+  // FIXME: With Zilsd on RV32, two SWs could be merged using SD via a
+  // register pair.
   if (!getMatchingWideOpcode(MI.getOpcode(), STI->is64Bit()))
     return false;
 
