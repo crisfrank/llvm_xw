@@ -4046,18 +4046,55 @@ seq\_cst total orderings of other operations that are not marked
 Floating-Point Environment
 --------------------------
 
-The default LLVM floating-point environment assumes that traps are disabled and
-status flags are not observable. Therefore, floating-point math operations do
-not have side effects and may be speculated freely. Results assume the
-round-to-nearest rounding mode, and subnormals are assumed to be preserved.
+The execution of an operation involving floating-point values is often a more
+complex process than simply evaluating a function of its input arguments. First,
+it can depend on various parameters such as rounding mode, denormal behavior,
+trap masks and so on. These are referred to as "control modes" and are stored in
+floating-point control registers. In addition, the operation may set status bits
+in a status register. The floating-point environment is a collection of
+registers that hold control modes and status bits.
 
-Running LLVM code in an environment where these assumptions are not met
-typically leads to undefined behavior. The ``strictfp`` and
-:ref:`denormal_fpenv <denormal_fpenv>` attributes as well as
-:ref:`Constrained Floating-Point Intrinsics <constrainedfp>` can be
-used to weaken LLVM's assumptions and ensure defined behavior in
-non-default floating-point environments; see their respective
-documentation for details.
+Interactions with the floating-point environment, including reading control
+modes, writing status bits, and trapping, are regarded as side effects. Depending
+on how these side effects are treated, compilation occurs in one of two modes.
+The compilation mode is defined for an entire function and is determined by the
+``strictfp`` attribute.
+
+If a function has the ``strictfp`` attribute, all side effects produced by
+floating-point operations are taken into account. Modifications to the
+floating-point environment are allowed only in this mode. Reading status bits
+produces the expected values according to IEEE-754 semantics.
+
+If a function does not have the ``strictfp`` attribute, floating-point side
+effects are ignored. Control modes are assumed to be untouched, and status bits
+are not observed. This allows floating-point operations to be considered free of
+side effects, which facilitates code optimizations. The control modes under
+which the function runs can be specified by function attributes, such as
+:ref:`denormal_fpenv <denormal_fpenv>`.
+
+An important case of non-strictfp mode is the ``default mode``, in which the
+control modes are not only constant, but also have default values: the rounding
+mode is "round to nearest, ties to even", traps are disabled, and subnormals are
+assumed to be preserved.
+
+.. _floatop:
+
+Floating-point operations
+-------------------------
+
+Whether an operation interacts with the floating-point environment depends on
+the operation itself and the attributes of its containing function. Operations
+that can exhibit such interaction, and whose side effects may be ignored in
+non-strictfp functions, are referred to as ``floating-point operations``. These
+are computational operations that use control modes to modify their results
+and/or may signal floating-point exceptions.
+
+Some operations on floating-point values are not classified as floating-point
+operations. For instance, ``llvm.copysign``, ``llvm.fabs``, and
+``llvm.is_fpclass`` do not depend on control modes and cannot raise exceptions.
+Operations like ``llvm.set_rounding`` or ``llvm.set_fpenv`` interact with the
+floating-point environment, but they are not computational and their interaction
+cannot be ignored.
 
 .. _floatnan:
 
@@ -16909,6 +16946,9 @@ matches a conforming libm implementation.
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 '``llvm.powi.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -16957,6 +16997,9 @@ function may non-deterministically treat signaling NaNs as quiet NaNs. For
 example, `powi(QNaN, 0)` returns `1.0`, and `powi(SNaN, 0)` may
 non-deterministically return `1.0` or a NaN.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 .. _t_llvm_sin:
 
 '``llvm.sin.*``' Intrinsic
@@ -16995,6 +17038,9 @@ trapping or setting ``errno``.
 
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
+
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 .. _t_llvm_cos:
 
@@ -17035,6 +17081,9 @@ trapping or setting ``errno``.
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 '``llvm.tan.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -17071,6 +17120,9 @@ trapping or setting ``errno``.
 
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
+
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 '``llvm.asin.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -17109,6 +17161,9 @@ trapping or setting ``errno``.
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 '``llvm.acos.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -17146,6 +17201,9 @@ trapping or setting ``errno``.
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 '``llvm.atan.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -17182,6 +17240,9 @@ trapping or setting ``errno``.
 
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
+
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 '``llvm.atan2.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -17221,6 +17282,9 @@ trapping or setting ``errno``.
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 '``llvm.sinh.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -17257,6 +17321,9 @@ trapping or setting ``errno``.
 
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
+
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 '``llvm.cosh.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -17295,6 +17362,9 @@ trapping or setting ``errno``.
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 '``llvm.tanh.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -17332,6 +17402,8 @@ trapping or setting ``errno``.
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 '``llvm.sincos.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -17526,6 +17598,9 @@ function may non-deterministically treat signaling NaNs as quiet NaNs. For
 example, `pow(QNaN, 0.0)` returns `1.0`, and `pow(SNaN, 0.0)` may
 non-deterministically return `1.0` or a NaN.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 .. _int_exp:
 
 '``llvm.exp.*``' Intrinsic
@@ -17566,6 +17641,9 @@ trapping or setting ``errno``.
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 .. _int_exp2:
 
 '``llvm.exp2.*``' Intrinsic
@@ -17605,6 +17683,9 @@ trapping or setting ``errno``.
 
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
+
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 .. _int_exp10:
 
@@ -17687,6 +17768,9 @@ argument's power. If the first argument is NaN or infinite, the same
 value is returned. If the result underflows a zero with the same sign
 is returned. If the result overflows, the result is an infinity with
 the same sign.
+
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 .. _int_frexp:
 
@@ -17784,6 +17868,9 @@ trapping or setting ``errno``.
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 .. _int_log10:
 
 '``llvm.log10.*``' Intrinsic
@@ -17824,6 +17911,8 @@ trapping or setting ``errno``.
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 .. _int_log2:
 
@@ -17865,6 +17954,9 @@ trapping or setting ``errno``.
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 .. _int_fma:
 
 '``llvm.fma.*``' Intrinsic
@@ -17903,6 +17995,9 @@ is assumed to not trap or set ``errno``.
 
 When specified with the fast-math-flag 'afn', the result may be approximated
 using a less accurate calculation.
+
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 .. _int_fabs:
 
@@ -18046,6 +18141,9 @@ which follow :ref:`LLVM's usual signaling NaN behavior <floatnan>` instead.
 The ``llvm.minnum`` intrinsic can be refined into ``llvm.minimumnum``, as the
 latter exhibits a subset of behaviors of the former.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 .. warning::
 
   If the intrinsic is used without nsz, not all backends currently respect the
@@ -18112,6 +18210,9 @@ which follow :ref:`LLVM's usual signaling NaN behavior <floatnan>` instead.
 The ``llvm.maxnum`` intrinsic can be refined into ``llvm.maximumnum``, as the
 latter exhibits a subset of behaviors of the former.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 .. warning::
 
   If the intrinsic is used without nsz, not all backends currently respect the
@@ -18167,6 +18268,9 @@ If the ``nsz`` flag is specified, ``llvm.maximum`` with one +0.0 and one
 ``nsz`` semantics, if both operands have the same sign, the result must also
 have the same sign.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 .. _i_maximum:
 
 '``llvm.maximum.*``' Intrinsic
@@ -18214,6 +18318,9 @@ If the ``nsz`` flag is specified, ``llvm.maximum`` with one +0.0 and one
 -0.0 operand may non-deterministically return either operand. Contrary to normal
 ``nsz`` semantics, if both operands have the same sign, the result must also
 have the same sign.
+
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 .. _i_minimumnum:
 
@@ -18400,6 +18507,9 @@ Semantics:
 This function returns the same values as the libm ``floor`` functions
 would, and handles error conditions in the same way.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 .. _int_ceil:
 
 '``llvm.ceil.*``' Intrinsic
@@ -18437,6 +18547,8 @@ Semantics:
 This function returns the same values as the libm ``ceil`` functions
 would, and handles error conditions in the same way.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 .. _int_llvm_trunc:
 
@@ -18476,6 +18588,9 @@ Semantics:
 This function returns the same values as the libm ``trunc`` functions
 would, and handles error conditions in the same way.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 .. _int_rint:
 
 '``llvm.rint.*``' Intrinsic
@@ -18513,11 +18628,12 @@ Semantics:
 """"""""""
 
 This function returns the same values as the libm ``rint`` functions
-would, and handles error conditions in the same way. Since LLVM assumes the
-:ref:`default floating-point environment <floatenv>`, the rounding mode is
-assumed to be set to "nearest", so halfway cases are rounded to the even
-integer. Use :ref:`Constrained Floating-Point Intrinsics <constrainedfp>`
-to avoid that assumption.
+would, and handles error conditions in the same way.
+
+In the :ref:`default floating-point environment <floatenv>`, the rounding mode is
+assumed to be "round to nearest, ties to even".
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 .. _int_nearbyint:
 
@@ -18555,11 +18671,12 @@ Semantics:
 """"""""""
 
 This function returns the same values as the libm ``nearbyint``
-functions would, and handles error conditions in the same way. Since LLVM
-assumes the :ref:`default floating-point environment <floatenv>`, the rounding
-mode is assumed to be set to "nearest", so halfway cases are rounded to the even
-integer. Use :ref:`Constrained Floating-Point Intrinsics <constrainedfp>` to
-avoid that assumption.
+functions would, and handles error conditions in the same way.
+
+In the :ref:`default floating-point environment <floatenv>`, the rounding mode is
+assumed to be "round to nearest, ties to even".
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 .. _int_round:
 
@@ -18598,6 +18715,9 @@ Semantics:
 
 This function returns the same values as the libm ``round``
 functions would, and handles error conditions in the same way.
+
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 .. _int_roundeven:
 
@@ -18638,6 +18758,8 @@ This function implements IEEE 754 operation ``roundToIntegralTiesToEven``. It
 also behaves in the same way as C standard function ``roundeven``, including
 that it disregards rounding mode and does not raise floating point exceptions.
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 '``llvm.lround.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -18684,6 +18806,9 @@ would, but without setting errno. If the rounded value is too large to
 be stored in the result type, the return value is a non-deterministic
 value (equivalent to `freeze poison`).
 
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
+
 '``llvm.llround.*``' Intrinsic
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -18720,6 +18845,9 @@ This function returns the same values as the libm ``llround``
 functions would, but without setting errno. If the rounded value is
 too large to be stored in the result type, the return value is a
 non-deterministic value (equivalent to `freeze poison`).
+
+As a :ref:`floating-point operation <floatop>`, this function has side effects
+in a ``strictfp`` function.
 
 .. _int_lrint:
 
