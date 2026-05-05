@@ -119,7 +119,7 @@ void CallConvLoweringPass::runOnOperation() {
   }
 
   DataLayout dl(module);
-  CIRABIRewriteContext rewriteCtx(module);
+  CIRABIRewriteContext rewriteCtx(module, dl);
 
   // Pre-compute classifications for every cir.func so that call-site
   // rewriting can find them (call site uses callee's classification).
@@ -140,9 +140,33 @@ void CallConvLoweringPass::runOnOperation() {
 
   OpBuilder rewriter(ctx);
 
-  // Rewrite call sites first, while functions still have their original
-  // signatures.  This avoids any chance of us reading a partially-rewritten
-  // signature and matching args against the wrong classification.
+  // Three-phase rewrite.  Each phase needs the previous one to be complete
+  // across every function before it can run, so they're three separate
+  // sweeps over the module:
+  //
+  //   1. rewriteFunctionDefinition: in-body coercion only.  Block-arg
+  //      types for Direct-with-coerce / Extend args change here, and
+  //      replaceAllUsesExcept routes existing uses (including in-body
+  //      cir.call operands) over to the adapted (original-type) value.
+  //      Ignore handling and signature finalization are deferred.
+  //   2. rewriteCallSite: each call site coerces args, drops Ignore'd
+  //      args, and swaps the call to the lowered signature.  Now Ignore'd
+  //      block args have no remaining uses.
+  //   3. finalizeFunctionDefinition: erase the now-use-empty Ignore'd
+  //      block args, drop Ignore'd return operands, finalize the function
+  //      signature, and attach the llvm.signext / llvm.zeroext attrs.
+  //
+  // Splitting (1) and (3) avoids synthesizing dead alloca/load chains
+  // for Ignore'd args whose uses were going to be dropped by (2) anyway.
+
+  for (auto &kv : classifications) {
+    if (failed(rewriteCtx.rewriteFunctionDefinition(kv.first, kv.second,
+                                                    rewriter))) {
+      signalPassFailure();
+      return;
+    }
+  }
+
   SmallVector<cir::CallOp> calls;
   module.walk([&](cir::CallOp c) { calls.push_back(c); });
   for (cir::CallOp call : calls) {
@@ -158,10 +182,9 @@ void CallConvLoweringPass::runOnOperation() {
     }
   }
 
-  // Now rewrite each function definition.
   for (auto &kv : classifications) {
-    if (failed(rewriteCtx.rewriteFunctionDefinition(kv.first, kv.second,
-                                                    rewriter))) {
+    if (failed(rewriteCtx.finalizeFunctionDefinition(kv.first, kv.second,
+                                                     rewriter))) {
       signalPassFailure();
       return;
     }
