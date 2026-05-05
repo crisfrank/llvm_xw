@@ -67,14 +67,17 @@ static SmallString<128> getTransformedFileName(mlir::ModuleOp mlirModule) {
   return fileName;
 }
 
-/// Return the FuncOp called by `callOp`.
-static cir::FuncOp getCalledFunction(cir::CallOp callOp) {
+/// Return the FuncOp called by `callOp`.  Uses the cached
+/// `SymbolTableCollection` to avoid the O(M) module-wide scan that the
+/// static `mlir::SymbolTable::lookupNearestSymbolFrom` would do per call.
+static cir::FuncOp
+getCalledFunction(cir::CallOp callOp,
+                  mlir::SymbolTableCollection &symbolTables) {
   mlir::SymbolRefAttr sym = llvm::dyn_cast_if_present<mlir::SymbolRefAttr>(
       callOp.getCallableForCallee());
   if (!sym)
     return nullptr;
-  return dyn_cast_or_null<cir::FuncOp>(
-      mlir::SymbolTable::lookupNearestSymbolFrom(callOp, sym));
+  return symbolTables.lookupNearestSymbolFrom<cir::FuncOp>(callOp, sym);
 }
 
 namespace {
@@ -88,11 +91,13 @@ struct LoweringPreparePass
   void lowerComplexDivOp(cir::ComplexDivOp op);
   void lowerComplexMulOp(cir::ComplexMulOp op);
   void lowerUnaryOp(cir::UnaryOpInterface op);
-  void lowerGlobalOp(cir::GlobalOp op);
+  void lowerGlobalOp(cir::GlobalOp op,
+                     mlir::SymbolTableCollection &symbolTables);
   void lowerThreeWayCmpOp(cir::CmpThreeWayOp op);
   void lowerArrayDtor(cir::ArrayDtor op);
   void lowerArrayCtor(cir::ArrayCtor op);
-  void lowerTrivialCopyCall(cir::CallOp op);
+  void lowerTrivialCopyCall(cir::CallOp op,
+                            mlir::SymbolTableCollection &symbolTables);
   void lowerStoreOfConstAggregate(cir::StoreOp op,
                                   mlir::SymbolTableCollection &symbolTables);
   void lowerLocalInitOp(cir::LocalInitOp op,
@@ -112,12 +117,15 @@ struct LoweringPreparePass
                                   mlir::Type ty, mlir::TypedAttr constant);
 
   /// Build the function that initializes the specified global
-  cir::FuncOp buildCXXGlobalVarDeclInitFunc(cir::GlobalOp op);
+  cir::FuncOp
+  buildCXXGlobalVarDeclInitFunc(cir::GlobalOp op,
+                                mlir::SymbolTableCollection &symbolTables);
 
   /// Handle the dtor region by registering destructor with __cxa_atexit
   cir::FuncOp getOrCreateDtorFunc(CIRBaseBuilderTy &builder, cir::GlobalOp op,
                                   mlir::Region &dtorRegion,
-                                  cir::CallOp &dtorCall);
+                                  cir::CallOp &dtorCall,
+                                  mlir::SymbolTableCollection &symbolTables);
 
   /// Build a module init function that calls all the dynamic initializers.
   void buildCXXGlobalInitFunc();
@@ -151,7 +159,8 @@ struct LoweringPreparePass
                                         FuncOp regGlobalFunc);
 
   /// Handle static local variable initialization with guard variables.
-  void handleStaticLocal(cir::GlobalOp globalOp, cir::LocalInitOp localInitOp);
+  void handleStaticLocal(cir::GlobalOp globalOp, cir::LocalInitOp localInitOp,
+                         mlir::SymbolTableCollection &symbolTables);
 
   /// Get or create __cxa_guard_acquire function.
   cir::FuncOp getGuardAcquireFn(cir::PointerType guardPtrTy);
@@ -259,7 +268,8 @@ struct LoweringPreparePass
   void emitGlobalGuardedDtorRegion(CIRBaseBuilderTy &builder,
                                    cir::GlobalOp global,
                                    mlir::Region &dtorRegion, bool tls,
-                                   mlir::Block &entryBB) {
+                                   mlir::Block &entryBB,
+                                   mlir::SymbolTableCollection &symbolTables) {
     // Create a variable that binds the atexit to this shared object.
     builder.setInsertionPointToStart(&mlirModule.getBodyRegion().front());
     cir::GlobalOp handle = getOrCreateRuntimeVariable(
@@ -271,8 +281,8 @@ struct LoweringPreparePass
     // replacing the current dtor region body with a call to the helper
     // function.
     cir::CallOp dtorCall;
-    cir::FuncOp dtorFunc =
-        getOrCreateDtorFunc(builder, global, dtorRegion, dtorCall);
+    cir::FuncOp dtorFunc = getOrCreateDtorFunc(builder, global, dtorRegion,
+                                               dtorCall, symbolTables);
 
     // Create a runtime helper function:
     //    extern "C" int __cxa_atexit(void (*f)(void *), void *p, void *d);
@@ -320,7 +330,8 @@ struct LoweringPreparePass
                             mlir::Region &ctorRegion, mlir::Region &dtorRegion,
                             cir::ASTVarDeclInterface varDecl,
                             mlir::Value guardPtr, cir::PointerType guardPtrTy,
-                            bool threadsafe) {
+                            bool threadsafe,
+                            mlir::SymbolTableCollection &symbolTables) {
     auto loc = globalOp->getLoc();
 
     // The semantics of dynamic initialization of variables with static or
@@ -355,7 +366,7 @@ struct LoweringPreparePass
         assert(dtorRegion.hasOneBlock() && "Enforced by MaxSizedRegion<1>");
 
         emitGlobalGuardedDtorRegion(builder, globalOp, dtorRegion, !threadsafe,
-                                    *insertBlock);
+                                    *insertBlock, symbolTables);
       }
       builder.setInsertionPointToEnd(insertBlock);
       ctorRegion.getBlocks().clear();
@@ -947,10 +958,9 @@ void LoweringPreparePass::lowerUnaryOp(cir::UnaryOpInterface op) {
   op->erase();
 }
 
-cir::FuncOp LoweringPreparePass::getOrCreateDtorFunc(CIRBaseBuilderTy &builder,
-                                                     cir::GlobalOp op,
-                                                     mlir::Region &dtorRegion,
-                                                     cir::CallOp &dtorCall) {
+cir::FuncOp LoweringPreparePass::getOrCreateDtorFunc(
+    CIRBaseBuilderTy &builder, cir::GlobalOp op, mlir::Region &dtorRegion,
+    cir::CallOp &dtorCall, mlir::SymbolTableCollection &symbolTables) {
   mlir::OpBuilder::InsertionGuard guard(builder);
   assert(!cir::MissingFeatures::astVarDeclInterface());
   assert(!cir::MissingFeatures::opGlobalThreadLocal());
@@ -981,7 +991,7 @@ cir::FuncOp LoweringPreparePass::getOrCreateDtorFunc(CIRBaseBuilderTy &builder,
     if (yieldOp && callOp && callOp.getNumOperands() == 1 &&
         callOp.getArgOperand(0) == ggop) {
       dtorCall = callOp;
-      return getCalledFunction(callOp);
+      return getCalledFunction(callOp, symbolTables);
     }
   }
 
@@ -1053,8 +1063,8 @@ cir::FuncOp LoweringPreparePass::getOrCreateDtorFunc(CIRBaseBuilderTy &builder,
   return dtorFunc;
 }
 
-cir::FuncOp
-LoweringPreparePass::buildCXXGlobalVarDeclInitFunc(cir::GlobalOp op) {
+cir::FuncOp LoweringPreparePass::buildCXXGlobalVarDeclInitFunc(
+    cir::GlobalOp op, mlir::SymbolTableCollection &symbolTables) {
   // TODO(cir): Store this in the GlobalOp.
   // This should come from the MangleContext, but for now I'm hardcoding it.
   SmallString<256> fnName("__cxx_global_var_init");
@@ -1091,7 +1101,8 @@ LoweringPreparePass::buildCXXGlobalVarDeclInitFunc(cir::GlobalOp op) {
     assert(!cir::MissingFeatures::opGlobalThreadLocal());
 
     emitGlobalGuardedDtorRegion(builder, op, dtorRegion,
-                                op.getTlsModel().has_value(), *entryBB);
+                                op.getTlsModel().has_value(), *entryBB,
+                                symbolTables);
   }
 
   // Replace cir.yield with cir.return
@@ -1148,8 +1159,9 @@ cir::GlobalOp LoweringPreparePass::createGuardGlobalOp(
   return g;
 }
 
-void LoweringPreparePass::handleStaticLocal(cir::GlobalOp globalOp,
-                                            cir::LocalInitOp localInitOp) {
+void LoweringPreparePass::handleStaticLocal(
+    cir::GlobalOp globalOp, cir::LocalInitOp localInitOp,
+    mlir::SymbolTableCollection &symbolTables) {
   CIRBaseBuilderTy builder(getContext());
 
   std::optional<cir::ASTVarDeclInterface> astOption = globalOp.getAst();
@@ -1301,7 +1313,7 @@ void LoweringPreparePass::handleStaticLocal(cir::GlobalOp globalOp,
         /*withElseRegion=*/false, [&](mlir::OpBuilder &, mlir::Location) {
           emitCXXGuardedInitIf(builder, globalOp, localInitOp.getCtorRegion(),
                                localInitOp.getDtorRegion(), varDecl, guardPtr,
-                               guardPtrTy, threadsafe);
+                               guardPtrTy, threadsafe, symbolTables);
         });
   } else {
     // Threadsafe statics without inline atomics - call __cxa_guard_acquire
@@ -1326,13 +1338,14 @@ void LoweringPreparePass::lowerLocalInitOp(
   cir::GlobalOp globalOp = initOp.getReferencedGlobal(symbolTables);
   assert(globalOp && "No global-op found");
 
-  handleStaticLocal(globalOp, initOp);
+  handleStaticLocal(globalOp, initOp, symbolTables);
 
   // Remove the init local op, now that we've done everything we need with it.
   initOp.erase();
 }
 
-void LoweringPreparePass::lowerGlobalOp(GlobalOp op) {
+void LoweringPreparePass::lowerGlobalOp(
+    GlobalOp op, mlir::SymbolTableCollection &symbolTables) {
   // Static locals are handled separately via guard variables.
   if (op.getStaticLocalGuard())
     return;
@@ -1343,7 +1356,7 @@ void LoweringPreparePass::lowerGlobalOp(GlobalOp op) {
   if (!ctorRegion.empty() || !dtorRegion.empty()) {
     // Build a variable initialization function and move the initialzation code
     // in the ctor region over.
-    cir::FuncOp f = buildCXXGlobalVarDeclInitFunc(op);
+    cir::FuncOp f = buildCXXGlobalVarDeclInitFunc(op, symbolTables);
 
     // Clear the ctor and dtor region
     ctorRegion.getBlocks().clear();
@@ -1676,8 +1689,9 @@ void LoweringPreparePass::lowerArrayCtor(cir::ArrayCtor op) {
                              /*isCtor=*/true);
 }
 
-void LoweringPreparePass::lowerTrivialCopyCall(cir::CallOp op) {
-  cir::FuncOp funcOp = getCalledFunction(op);
+void LoweringPreparePass::lowerTrivialCopyCall(
+    cir::CallOp op, mlir::SymbolTableCollection &symbolTables) {
+  cir::FuncOp funcOp = getCalledFunction(op, symbolTables);
   if (!funcOp)
     return;
 
@@ -1831,11 +1845,11 @@ void LoweringPreparePass::runOnOp(mlir::Operation *op,
   } else if (auto complexMul = mlir::dyn_cast<cir::ComplexMulOp>(op)) {
     lowerComplexMulOp(complexMul);
   } else if (auto glob = mlir::dyn_cast<cir::GlobalOp>(op)) {
-    lowerGlobalOp(glob);
+    lowerGlobalOp(glob, symbolTables);
   } else if (auto unaryOp = mlir::dyn_cast<cir::UnaryOpInterface>(op)) {
     lowerUnaryOp(unaryOp);
   } else if (auto callOp = dyn_cast<cir::CallOp>(op)) {
-    lowerTrivialCopyCall(callOp);
+    lowerTrivialCopyCall(callOp, symbolTables);
   } else if (auto storeOp = dyn_cast<cir::StoreOp>(op)) {
     lowerStoreOfConstAggregate(storeOp, symbolTables);
   } else if (auto fnOp = dyn_cast<cir::FuncOp>(op)) {
