@@ -596,6 +596,7 @@ protected:
   isCopyInstrImpl(const MachineInstr &MI) const override;
   std::optional<DestSourcePair>
   isCopyLikeInstrImpl(const MachineInstr &MI) const override;
+  bool isSelfCopyNoop(const MachineInstr &MI) const override;
 
 private:
   /// Sets the offsets on outlined instructions in \p MBB which use SP

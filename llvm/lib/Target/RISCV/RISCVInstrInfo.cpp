@@ -2179,6 +2179,14 @@ RISCVInstrInfo::isCopyInstrImpl(const MachineInstr &MI) const {
   return std::nullopt;
 }
 
+bool RISCVInstrInfo::isSelfCopyNoop(const MachineInstr &MI) const {
+  // On RISC-V, all copy-like instructions (ADDI rd, rs, 0; FSGNJ rd, rs, rs;
+  // etc.) are true no-ops when the destination register equals the source
+  // register — there are no implicit zero-extension or other side effects.
+  return isCopyInstr(MI).has_value();
+  ;
+}
+
 MachineTraceStrategy RISCVInstrInfo::getMachineCombinerTraceStrategy() const {
   if (ForceMachineCombinerStrategy.getNumOccurrences() == 0) {
     // The option is unused. Choose Local strategy only for in-order cores. When
