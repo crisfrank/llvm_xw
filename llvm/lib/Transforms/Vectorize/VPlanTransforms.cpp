@@ -1290,11 +1290,7 @@ static Type *getGEPSourceElementType(const VPSingleDefRecipe *R) {
       })
       .Case<VPVectorPointerRecipe, VPWidenGEPRecipe>(
           [](auto *I) { return I->getSourceElementType(); })
-      .Case<VPInstructionWithType>([](auto *I) {
-        return I->getOpcode() == Instruction::GetElementPtr
-                   ? I->getSourceElementType()
-                   : nullptr;
-      })
+      .Case<VPGEPInstruction>([](auto *I) { return I->getSourceElementType(); })
       .Default([](auto *) { return nullptr; });
 }
 

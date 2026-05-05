@@ -397,7 +397,7 @@ public:
                                  Type *ResultTy, DebugLoc DL,
                                  const VPIRFlags &Flags,
                                  const VPIRMetadata &Metadata = {}) {
-    return tryInsertInstruction(new VPInstructionWithType(
+    return tryInsertInstruction(new VPGEPInstruction(
         SourceElementTy, Ops, ResultTy, Flags, Metadata, DL));
   }
 

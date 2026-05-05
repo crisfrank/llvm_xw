@@ -1516,10 +1516,6 @@ class VPInstructionWithType : public VPInstruction {
   /// Scalar result type produced by the recipe.
   Type *ResultTy;
 
-  /// The source element type, which is present when the recipe has a
-  /// getelementptr opcode.
-  Type *SourceElementTy = nullptr;
-
 public:
   VPInstructionWithType(unsigned Opcode, ArrayRef<VPValue *> Operands,
                         Type *ResultTy, const VPIRFlags &Flags = {},
@@ -1528,16 +1524,6 @@ public:
                         const Twine &Name = "")
       : VPInstruction(Opcode, Operands, Flags, Metadata, DL, Name),
         ResultTy(ResultTy) {}
-
-  /// Constructor for GEPs.
-  VPInstructionWithType(Type *SourceElementTy, ArrayRef<VPValue *> Operands,
-                        Type *ResultTy, const VPIRFlags &Flags = {},
-                        const VPIRMetadata &Metadata = {},
-                        DebugLoc DL = DebugLoc::getUnknown(),
-                        const Twine &Name = "")
-      : VPInstruction(Instruction::GetElementPtr, Operands, Flags, Metadata, DL,
-                      Name),
-        ResultTy(ResultTy), SourceElementTy(SourceElementTy) {}
 
   static inline bool classof(const VPRecipeBase *R) {
     // VPInstructionWithType are VPInstructions with specific opcodes requiring
@@ -1551,7 +1537,6 @@ public:
     case VPInstruction::WideIVStep:
     case VPInstruction::StepVector:
     case VPInstruction::VScale:
-    case Instruction::GetElementPtr:
     case Instruction::Load:
       return true;
     default:
@@ -1567,8 +1552,6 @@ public:
     auto *New =
         new VPInstructionWithType(getOpcode(), operands(), getResultType(),
                                   *this, *this, getDebugLoc(), getName());
-    if (getOpcode() == Instruction::GetElementPtr)
-      New->SourceElementTy = getSourceElementType();
     New->setUnderlyingValue(getUnderlyingValue());
     return New;
   }
@@ -1577,18 +1560,62 @@ public:
 
   /// Return the cost of this VPInstruction.
   InstructionCost computeCost(ElementCount VF,
-                              VPCostContext &Ctx) const override;
+                              VPCostContext &Ctx) const override {
+    // TODO: Compute accurate cost after retiring the legacy cost model.
+    return 0;
+  }
 
   Type *getResultType() const { return ResultTy; }
-  Type *getSourceElementType() const {
-    assert(getOpcode() == Instruction::GetElementPtr &&
-           "Source element type requested for non-getelementptr");
-    return SourceElementTy;
-  }
 
 protected:
 #if !defined(NDEBUG) || defined(LLVM_ENABLE_DUMP)
   /// Print the recipe.
+  void printRecipe(raw_ostream &O, const Twine &Indent,
+                   VPSlotTracker &SlotTracker) const override;
+#endif
+};
+
+class VPGEPInstruction : public VPInstructionWithType {
+  /// The source element type of the GEP.
+  Type *SourceElementTy;
+
+public:
+  VPGEPInstruction(Type *SourceElementTy, ArrayRef<VPValue *> Operands,
+                   Type *ResultTy, const VPIRFlags &Flags = {},
+                   const VPIRMetadata &Metadata = {},
+                   DebugLoc DL = DebugLoc::getUnknown(), const Twine &Name = "")
+      : VPInstructionWithType(Instruction::GetElementPtr, Operands, ResultTy,
+                              Flags, Metadata, DL, Name),
+        SourceElementTy(SourceElementTy) {}
+
+  static inline bool classof(const VPRecipeBase *R) {
+    auto *VPI = dyn_cast<VPInstruction>(R);
+    return VPI && VPI->getOpcode() == Instruction::GetElementPtr;
+  }
+
+  Type *getSourceElementType() const { return SourceElementTy; }
+
+  VPGEPInstruction *clone() override {
+    auto *New = new VPGEPInstruction(getSourceElementType(), operands(),
+                                     getResultType(), *this, *this,
+                                     getDebugLoc(), getName());
+    New->setUnderlyingValue(getUnderlyingValue());
+    return New;
+  }
+
+  InstructionCost computeCost(ElementCount VF,
+                              VPCostContext &Ctx) const override {
+    // We mark this instruction as zero-cost because the cost of GEPs in
+    // vectorized code depends on whether the corresponding memory instruction
+    // is scalarized or not. Therefore, we handle GEPs with the memory
+    // instruction cost.
+    return 0;
+  }
+
+  void execute(VPTransformState &State) override;
+
+protected:
+#if !defined(NDEBUG) || defined(LLVM_ENABLE_DUMP)
   void printRecipe(raw_ostream &O, const Twine &Indent,
                    VPSlotTracker &SlotTracker) const override;
 #endif
