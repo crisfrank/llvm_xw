@@ -8,7 +8,9 @@
 
 #include "clang/DependencyScanning/InProcessModuleCache.h"
 
+#include "clang/Basic/AtomicLineLogger.h"
 #include "clang/Serialization/InMemoryModuleCache.h"
+#include "clang/Serialization/ModuleCache.h"
 #include "llvm/Support/AdvisoryLock.h"
 #include "llvm/Support/Chrono.h"
 #include "llvm/Support/Error.h"
@@ -82,7 +84,8 @@ class InProcessModuleCache : public ModuleCache {
   InMemoryModuleCache InMemory;
 
 public:
-  InProcessModuleCache(ModuleCacheEntries &Entries) : Entries(Entries) {}
+  InProcessModuleCache(ModuleCacheEntries &Entries, AtomicLineLogger &Logger)
+      : ModuleCache(Logger), Entries(Entries), InMemory(Logger) {}
 
   std::unique_ptr<llvm::AdvisoryLock> getLock(StringRef Filename) override {
     auto &Entry = [&]() -> ModuleCacheEntry & {
@@ -104,6 +107,7 @@ public:
       return Entry->Timestamp;
     }();
 
+    Logger.log() << "timestamp_read: " << Filename;
     return Timestamp.load();
   }
 
@@ -117,6 +121,7 @@ public:
       return Entry->Timestamp;
     }();
 
+    Logger.log() << "timestamp_write: " << Filename;
     Timestamp.store(llvm::sys::toTimeT(std::chrono::system_clock::now()));
   }
 
@@ -137,6 +142,7 @@ public:
     // This is a compiler-internal input/output, let's bypass the sandbox.
     auto BypassSandbox = llvm::sys::sandbox::scopedDisable();
 
+    Logger.log() << "pcm_write: " << Path;
     // FIXME: This could use an in-memory cache to avoid IO, and only write to
     // disk at the end of the scan.
     return writeImpl(Path, Buffer, Size, ModTime);
@@ -147,6 +153,7 @@ public:
     // This is a compiler-internal input/output, let's bypass the sandbox.
     auto BypassSandbox = llvm::sys::sandbox::scopedDisable();
 
+    Logger.log() << "pcm_read_disk: " << FileName;
     // FIXME: This only needs to go to disk once per build, not in every
     // compilation. Introduce in-memory cache.
     return readImpl(FileName, Size, ModTime);
@@ -155,6 +162,7 @@ public:
 } // namespace
 
 std::shared_ptr<ModuleCache>
-dependencies::makeInProcessModuleCache(ModuleCacheEntries &Entries) {
-  return std::make_shared<InProcessModuleCache>(Entries);
+dependencies::makeInProcessModuleCache(ModuleCacheEntries &Entries,
+                                       AtomicLineLogger &Logger) {
+  return std::make_shared<InProcessModuleCache>(Entries, Logger);
 }
