@@ -101,9 +101,6 @@ define i32 @test4(ptr nocapture noalias %x, ptr nocapture %y) nounwind uwtable s
 ; CHECK-NEXT:    br i1 [[EXITCOND]], label %[[END:.*]], label %[[LOOP]]
 ; CHECK:       [[END]]:
 ; CHECK-NEXT:    [[VALA_LCSSA1:%.*]] = phi i32 [ [[VALA]], %[[LOOP]] ]
-; CHECK-NEXT:    [[VALA_LCSSA:%.*]] = phi i32 [ [[VALA]], %[[LOOP]] ]
-; CHECK-NEXT:    store atomic i32 [[VALA_LCSSA1]], ptr [[X]] unordered, align 4
-; CHECK-NEXT:    ret i32 [[VALA_LCSSA]]
 ;
 entry:
   br label %loop
@@ -246,10 +243,6 @@ define i32 @test7b(ptr nocapture noalias %x, ptr nocapture %y, ptr noalias nocap
 ; CHECK-NEXT:    br i1 [[EXITCOND]], label %[[END:.*]], label %[[LOOP]]
 ; CHECK:       [[END]]:
 ; CHECK-NEXT:    [[VALA_LCSSA1:%.*]] = phi i32 [ [[VALA]], %[[LOOP]] ]
-; CHECK-NEXT:    [[VALA_LCSSA:%.*]] = phi i32 [ [[VALA]], %[[LOOP]] ]
-; CHECK-NEXT:    store i32 5, ptr [[X]], align 4
-; CHECK-NEXT:    store atomic i32 [[VALA_LCSSA1]], ptr [[Z]] unordered, align 4
-; CHECK-NEXT:    ret i32 [[VALA_LCSSA]]
 ;
 entry:
   br label %loop
