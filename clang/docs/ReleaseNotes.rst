@@ -144,6 +144,9 @@ C++ Language Changes
 
 - ``__is_trivially_equality_comparable`` no longer returns false for all enum types. (#GH132672)
 
+C++2d Feature Support
+^^^^^^^^^^^^^^^^^^^^^
+
 C++2c Feature Support
 ^^^^^^^^^^^^^^^^^^^^^
 
