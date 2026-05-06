@@ -230,6 +230,404 @@ namespace hlsl {
     return fn((float4)V1, (float4)V2, (float4)V3);                             \
   }
 
+#define _DXC_COMPAT_BINARY_DOUBLE_MATRIX_OVERLOADS(fn)                         \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float1x1 fn(double1x1 y, double1x1 x) {                            \
+    return fn((float1x1)y, (float1x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float1x2 fn(double1x2 y, double1x2 x) {                            \
+    return fn((float1x2)y, (float1x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float1x3 fn(double1x3 y, double1x3 x) {                            \
+    return fn((float1x3)y, (float1x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float1x4 fn(double1x4 y, double1x4 x) {                            \
+    return fn((float1x4)y, (float1x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float2x1 fn(double2x1 y, double2x1 x) {                            \
+    return fn((float2x1)y, (float2x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float2x2 fn(double2x2 y, double2x2 x) {                            \
+    return fn((float2x2)y, (float2x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float2x3 fn(double2x3 y, double2x3 x) {                            \
+    return fn((float2x3)y, (float2x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float2x4 fn(double2x4 y, double2x4 x) {                            \
+    return fn((float2x4)y, (float2x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float3x1 fn(double3x1 y, double3x1 x) {                            \
+    return fn((float3x1)y, (float3x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float3x2 fn(double3x2 y, double3x2 x) {                            \
+    return fn((float3x2)y, (float3x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float3x3 fn(double3x3 y, double3x3 x) {                            \
+    return fn((float3x3)y, (float3x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float3x4 fn(double3x4 y, double3x4 x) {                            \
+    return fn((float3x4)y, (float3x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float4x1 fn(double4x1 y, double4x1 x) {                            \
+    return fn((float4x1)y, (float4x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float4x2 fn(double4x2 y, double4x2 x) {                            \
+    return fn((float4x2)y, (float4x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float4x3 fn(double4x3 y, double4x3 x) {                            \
+    return fn((float4x3)y, (float4x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_64BIT_FN(fn)                                                 \
+  constexpr float4x4 fn(double4x4 y, double4x4 x) {                            \
+    return fn((float4x4)y, (float4x4)x);                                       \
+  }
+
+#define _DXC_COMPAT_BINARY_INTEGER_MATRIX_OVERLOADS(fn)                        \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x1 fn(int1x1 y, int1x1 x) {                                  \
+    return fn((float1x1)y, (float1x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x2 fn(int1x2 y, int1x2 x) {                                  \
+    return fn((float1x2)y, (float1x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x3 fn(int1x3 y, int1x3 x) {                                  \
+    return fn((float1x3)y, (float1x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x4 fn(int1x4 y, int1x4 x) {                                  \
+    return fn((float1x4)y, (float1x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x1 fn(int2x1 y, int2x1 x) {                                  \
+    return fn((float2x1)y, (float2x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x2 fn(int2x2 y, int2x2 x) {                                  \
+    return fn((float2x2)y, (float2x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x3 fn(int2x3 y, int2x3 x) {                                  \
+    return fn((float2x3)y, (float2x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x4 fn(int2x4 y, int2x4 x) {                                  \
+    return fn((float2x4)y, (float2x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x1 fn(int3x1 y, int3x1 x) {                                  \
+    return fn((float3x1)y, (float3x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x2 fn(int3x2 y, int3x2 x) {                                  \
+    return fn((float3x2)y, (float3x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x3 fn(int3x3 y, int3x3 x) {                                  \
+    return fn((float3x3)y, (float3x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x4 fn(int3x4 y, int3x4 x) {                                  \
+    return fn((float3x4)y, (float3x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x1 fn(int4x1 y, int4x1 x) {                                  \
+    return fn((float4x1)y, (float4x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x2 fn(int4x2 y, int4x2 x) {                                  \
+    return fn((float4x2)y, (float4x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x3 fn(int4x3 y, int4x3 x) {                                  \
+    return fn((float4x3)y, (float4x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x4 fn(int4x4 y, int4x4 x) {                                  \
+    return fn((float4x4)y, (float4x4)x);                                       \
+  }                                                                            \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x1 fn(uint1x1 y, uint1x1 x) {                                \
+    return fn((float1x1)y, (float1x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x2 fn(uint1x2 y, uint1x2 x) {                                \
+    return fn((float1x2)y, (float1x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x3 fn(uint1x3 y, uint1x3 x) {                                \
+    return fn((float1x3)y, (float1x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x4 fn(uint1x4 y, uint1x4 x) {                                \
+    return fn((float1x4)y, (float1x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x1 fn(uint2x1 y, uint2x1 x) {                                \
+    return fn((float2x1)y, (float2x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x2 fn(uint2x2 y, uint2x2 x) {                                \
+    return fn((float2x2)y, (float2x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x3 fn(uint2x3 y, uint2x3 x) {                                \
+    return fn((float2x3)y, (float2x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x4 fn(uint2x4 y, uint2x4 x) {                                \
+    return fn((float2x4)y, (float2x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x1 fn(uint3x1 y, uint3x1 x) {                                \
+    return fn((float3x1)y, (float3x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x2 fn(uint3x2 y, uint3x2 x) {                                \
+    return fn((float3x2)y, (float3x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x3 fn(uint3x3 y, uint3x3 x) {                                \
+    return fn((float3x3)y, (float3x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x4 fn(uint3x4 y, uint3x4 x) {                                \
+    return fn((float3x4)y, (float3x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x1 fn(uint4x1 y, uint4x1 x) {                                \
+    return fn((float4x1)y, (float4x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x2 fn(uint4x2 y, uint4x2 x) {                                \
+    return fn((float4x2)y, (float4x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x3 fn(uint4x3 y, uint4x3 x) {                                \
+    return fn((float4x3)y, (float4x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x4 fn(uint4x4 y, uint4x4 x) {                                \
+    return fn((float4x4)y, (float4x4)x);                                       \
+  }                                                                            \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x1 fn(int64_t1x1 y, int64_t1x1 x) {                          \
+    return fn((float1x1)y, (float1x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x2 fn(int64_t1x2 y, int64_t1x2 x) {                          \
+    return fn((float1x2)y, (float1x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x3 fn(int64_t1x3 y, int64_t1x3 x) {                          \
+    return fn((float1x3)y, (float1x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x4 fn(int64_t1x4 y, int64_t1x4 x) {                          \
+    return fn((float1x4)y, (float1x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x1 fn(int64_t2x1 y, int64_t2x1 x) {                          \
+    return fn((float2x1)y, (float2x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x2 fn(int64_t2x2 y, int64_t2x2 x) {                          \
+    return fn((float2x2)y, (float2x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x3 fn(int64_t2x3 y, int64_t2x3 x) {                          \
+    return fn((float2x3)y, (float2x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x4 fn(int64_t2x4 y, int64_t2x4 x) {                          \
+    return fn((float2x4)y, (float2x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x1 fn(int64_t3x1 y, int64_t3x1 x) {                          \
+    return fn((float3x1)y, (float3x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x2 fn(int64_t3x2 y, int64_t3x2 x) {                          \
+    return fn((float3x2)y, (float3x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x3 fn(int64_t3x3 y, int64_t3x3 x) {                          \
+    return fn((float3x3)y, (float3x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x4 fn(int64_t3x4 y, int64_t3x4 x) {                          \
+    return fn((float3x4)y, (float3x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x1 fn(int64_t4x1 y, int64_t4x1 x) {                          \
+    return fn((float4x1)y, (float4x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x2 fn(int64_t4x2 y, int64_t4x2 x) {                          \
+    return fn((float4x2)y, (float4x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x3 fn(int64_t4x3 y, int64_t4x3 x) {                          \
+    return fn((float4x3)y, (float4x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x4 fn(int64_t4x4 y, int64_t4x4 x) {                          \
+    return fn((float4x4)y, (float4x4)x);                                       \
+  }                                                                            \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x1 fn(uint64_t1x1 y, uint64_t1x1 x) {                        \
+    return fn((float1x1)y, (float1x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x2 fn(uint64_t1x2 y, uint64_t1x2 x) {                        \
+    return fn((float1x2)y, (float1x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x3 fn(uint64_t1x3 y, uint64_t1x3 x) {                        \
+    return fn((float1x3)y, (float1x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float1x4 fn(uint64_t1x4 y, uint64_t1x4 x) {                        \
+    return fn((float1x4)y, (float1x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x1 fn(uint64_t2x1 y, uint64_t2x1 x) {                        \
+    return fn((float2x1)y, (float2x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x2 fn(uint64_t2x2 y, uint64_t2x2 x) {                        \
+    return fn((float2x2)y, (float2x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x3 fn(uint64_t2x3 y, uint64_t2x3 x) {                        \
+    return fn((float2x3)y, (float2x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float2x4 fn(uint64_t2x4 y, uint64_t2x4 x) {                        \
+    return fn((float2x4)y, (float2x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x1 fn(uint64_t3x1 y, uint64_t3x1 x) {                        \
+    return fn((float3x1)y, (float3x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x2 fn(uint64_t3x2 y, uint64_t3x2 x) {                        \
+    return fn((float3x2)y, (float3x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x3 fn(uint64_t3x3 y, uint64_t3x3 x) {                        \
+    return fn((float3x3)y, (float3x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float3x4 fn(uint64_t3x4 y, uint64_t3x4 x) {                        \
+    return fn((float3x4)y, (float3x4)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x1 fn(uint64_t4x1 y, uint64_t4x1 x) {                        \
+    return fn((float4x1)y, (float4x1)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x2 fn(uint64_t4x2 y, uint64_t4x2 x) {                        \
+    return fn((float4x2)y, (float4x2)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x3 fn(uint64_t4x3 y, uint64_t4x3 x) {                        \
+    return fn((float4x3)y, (float4x3)x);                                       \
+  }                                                                            \
+                                                                               \
+  _DXC_DEPRECATED_INT_FN(fn)                                                   \
+  constexpr float4x4 fn(uint64_t4x4 y, uint64_t4x4 x) {                        \
+    return fn((float4x4)y, (float4x4)x);                                       \
+  }
 //===----------------------------------------------------------------------===//
 // acos builtins overloads
 //===----------------------------------------------------------------------===//
@@ -257,6 +655,8 @@ _DXC_COMPAT_UNARY_INTEGER_OVERLOADS(atan)
 
 _DXC_COMPAT_BINARY_DOUBLE_OVERLOADS(atan2)
 _DXC_COMPAT_BINARY_INTEGER_OVERLOADS(atan2)
+_DXC_COMPAT_BINARY_DOUBLE_MATRIX_OVERLOADS(atan2)
+_DXC_COMPAT_BINARY_INTEGER_MATRIX_OVERLOADS(atan2)
 
 //===----------------------------------------------------------------------===//
 // ceil builtins overloads
