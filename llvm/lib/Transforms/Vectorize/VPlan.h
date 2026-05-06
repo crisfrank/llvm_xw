@@ -1575,17 +1575,17 @@ protected:
 #endif
 };
 
-class VPGEPInstruction : public VPInstructionWithType {
+class VPGEPInstruction : public VPInstruction {
   /// The source element type of the GEP.
   Type *SourceElementTy;
 
 public:
   VPGEPInstruction(Type *SourceElementTy, ArrayRef<VPValue *> Operands,
-                   Type *ResultTy, const VPIRFlags &Flags = {},
+                   const VPIRFlags &Flags = {},
                    const VPIRMetadata &Metadata = {},
-                   DebugLoc DL = DebugLoc::getUnknown(), const Twine &Name = "")
-      : VPInstructionWithType(Instruction::GetElementPtr, Operands, ResultTy,
-                              Flags, Metadata, DL, Name),
+                   DebugLoc DL = DebugLoc::getUnknown())
+      : VPInstruction(Instruction::GetElementPtr, Operands, Flags, Metadata,
+                      DL),
         SourceElementTy(SourceElementTy) {}
 
   static inline bool classof(const VPRecipeBase *R) {
@@ -1596,9 +1596,8 @@ public:
   Type *getSourceElementType() const { return SourceElementTy; }
 
   VPGEPInstruction *clone() override {
-    auto *New = new VPGEPInstruction(getSourceElementType(), operands(),
-                                     getResultType(), *this, *this,
-                                     getDebugLoc(), getName());
+    auto *New = new VPGEPInstruction(getSourceElementType(), operands(), *this,
+                                     *this, getDebugLoc());
     New->setUnderlyingValue(getUnderlyingValue());
     return New;
   }

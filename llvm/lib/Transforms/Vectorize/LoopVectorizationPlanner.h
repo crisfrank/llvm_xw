@@ -394,11 +394,10 @@ public:
   }
 
   VPInstruction *createScalarGEP(Type *SourceElementTy, ArrayRef<VPValue *> Ops,
-                                 Type *ResultTy, DebugLoc DL,
-                                 const VPIRFlags &Flags,
+                                 DebugLoc DL, const VPIRFlags &Flags,
                                  const VPIRMetadata &Metadata = {}) {
-    return tryInsertInstruction(new VPGEPInstruction(
-        SourceElementTy, Ops, ResultTy, Flags, Metadata, DL));
+    return tryInsertInstruction(
+        new VPGEPInstruction(SourceElementTy, Ops, Flags, Metadata, DL));
   }
 
   VPValue *createScalarZExtOrTrunc(VPValue *Op, Type *ResultTy, Type *SrcTy,
