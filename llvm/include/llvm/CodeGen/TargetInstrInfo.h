@@ -1135,6 +1135,17 @@ protected:
   }
 
 public:
+  /// Return true if a copy instruction where source and destination registers
+  /// are the same is guaranteed to be a no-op and can safely be deleted.
+  /// Some targets have copy-like instructions where a self-copy has
+  /// side effects (e.g. zero-extending into a super-register on AArch64).
+  /// The default implementation returns true for COPY pseudo-instructions
+  /// and false for target-specific copy-like instructions.
+  virtual bool isSelfCopyNoop(const MachineInstr &MI) const {
+    assert(isCopyInstr(MI) && "Not a copy or a copy-like instruction");
+    return MI.isCopy();
+  }
+
   /// If the specific machine instruction is a instruction that moves/copies
   /// value from one register to another register return destination and source
   /// registers as machine operands.

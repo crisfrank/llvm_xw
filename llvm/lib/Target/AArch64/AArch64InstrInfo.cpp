@@ -11094,6 +11094,18 @@ AArch64InstrInfo::isCopyInstrImpl(const MachineInstr &MI) const {
   return std::nullopt;
 }
 
+bool AArch64InstrInfo::isSelfCopyNoop(const MachineInstr &MI) const {
+  if (MI.isCopy())
+    return true;
+  auto CopyOp = isCopyInstr(MI);
+  if (!CopyOp)
+    return false;
+  // Be conservative, only X-register copies can be assumed to have no
+  // zero-extension side effects.
+  Register Reg = CopyOp->Destination->getReg();
+  return AArch64::GPR64allRegClass.contains(Reg);
+}
+
 std::optional<DestSourcePair>
 AArch64InstrInfo::isCopyLikeInstrImpl(const MachineInstr &MI) const {
   if ((MI.getOpcode() == AArch64::ORRWrs &&
