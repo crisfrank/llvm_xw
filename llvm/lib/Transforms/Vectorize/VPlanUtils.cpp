@@ -357,11 +357,8 @@ bool vputils::isAddressSCEVForCost(const SCEV *Addr, ScalarEvolution &SE,
          match(Addr, m_scev_AffineAddRec(m_SCEV(), m_SCEV()));
 }
 
-/// Returns true if \p Opcode preserves uniformity, i.e., if all operands are
-/// uniform, the result will also be uniform.
-static bool preservesUniformity(unsigned Opcode) {
-  if (Instruction::isBinaryOp(Opcode) || Instruction::isCast(Opcode))
-    return true;
+static VPWideningInfo getNarrowableWideningInfo(unsigned Opcode,
+                                                VPWideningInfo WideOrRep) {
   switch (Opcode) {
   case Instruction::Freeze:
   case Instruction::GetElementPtr:
@@ -369,50 +366,94 @@ static bool preservesUniformity(unsigned Opcode) {
   case Instruction::FCmp:
   case Instruction::Select:
   case VPInstruction::Not:
-  case VPInstruction::Broadcast:
   case VPInstruction::MaskedCond:
-  case VPInstruction::PtrAdd:
-    return true;
+    return WideOrRep | VPWideningInfo::Narrow;
   default:
-    return false;
+    if (Instruction::isBinaryOp(Opcode) || Instruction::isCast(Opcode))
+      return WideOrRep | VPWideningInfo::Narrow;
+    return WideOrRep;
   }
 }
 
-bool vputils::isSingleScalar(const VPValue *VPV) {
-  // Live-in, symbolic and region-values represent single-scalar values.
-  if (isa<VPIRValue, VPSymbolicValue, VPRegionValue>(VPV))
-    return true;
+VPWideningInfo vputils::getWideningInfo(const VPRecipeBase &R) {
+  switch (R.getVPRecipeID()) {
+  default:
+    return VPWideningInfo::Wide;
+  case VPRecipeBase::VPVectorPointerSC:
+  case VPRecipeBase::VPVectorEndPointerSC:
+  case VPRecipeBase::VPDerivedIVSC:
+  case VPRecipeBase::VPExpandSCEVSC:
+  case VPRecipeBase::VPIRInstructionSC:
+  case VPRecipeBase::VPBranchOnMaskSC:
+    return VPWideningInfo::Narrow;
+  case VPRecipeBase::VPScalarIVStepsSC:
+    return VPWideningInfo::ReplicatePart;
+  case VPRecipeBase::VPWidenCastSC:
+    // FIXME: This should be Wide | Narrow.
+    return VPWideningInfo::Wide;
+  case VPRecipeBase::VPWidenGEPSC:
+  case VPRecipeBase::VPPredInstPHISC:
+  case VPRecipeBase::VPBlendSC:
+    return VPWideningInfo::Wide | VPWideningInfo::Narrow;
+  case VPRecipeBase::VPInstructionSC: {
+    auto *VPI = cast<VPInstruction>(&R);
+    if (VPI->isVectorToScalar())
+      return VPWideningInfo::Narrow | VPWideningInfo::Agnostic;
+    if (VPI->getOpcode() == VPInstruction::Broadcast)
+      return VPWideningInfo::Wide | VPWideningInfo::Agnostic;
+    if (VPI->isSingleScalar())
+      return VPWideningInfo::Narrow;
+    if (VPI->getOpcode() == VPInstruction::Unpack)
+      return VPWideningInfo::ReplicatePart;
+    if (VPI->getOpcode() == VPInstruction::PtrAdd)
+      return VPWideningInfo::ReplicatePart | VPWideningInfo::Narrow;
+    return getNarrowableWideningInfo(VPI->getOpcode(), VPWideningInfo::Wide);
+  }
+  case VPRecipeBase::VPExpressionSC: {
+    auto *Expr = cast<VPExpressionRecipe>(&R);
+    if (Expr->isVectorToScalar())
+      return VPWideningInfo::Narrow | VPWideningInfo::Agnostic;
+    return VPWideningInfo::Wide;
+  }
+  case VPRecipeBase::VPReductionSC: {
+    auto *Red = cast<VPReductionRecipe>(&R);
+    return Red->isPartialReduction()
+               ? VPWideningInfo::Wide
+               : (VPWideningInfo::Narrow | VPWideningInfo::Agnostic);
+  }
+  case VPRecipeBase::VPReplicateSC: {
+    auto *Rep = cast<VPReplicateRecipe>(&R);
+    if (Rep->isSingleScalar())
+      return VPWideningInfo::Narrow;
+    return getNarrowableWideningInfo(Rep->getOpcode(),
+                                     VPWideningInfo::ReplicatePart);
+  }
+  case VPRecipeBase::VPWidenSC: {
+    auto *Wide = dyn_cast<VPWidenRecipe>(&R);
+    return getNarrowableWideningInfo(Wide->getOpcode(), VPWideningInfo::Wide);
+  }
+  }
+}
 
-  if (auto *Rep = dyn_cast<VPReplicateRecipe>(VPV)) {
+VPWideningInfo vputils::getWideningInfo(const VPValue *VPV) {
+  if (!VPV->hasDefiningRecipe())
+    return VPWideningInfo::Narrow;
+  return getWideningInfo(*VPV->getDefiningRecipe());
+}
+
+bool vputils::isSingleScalar(const VPValue *VPV) {
+  if (auto *Rep = dyn_cast_or_null<VPReplicateRecipe>(VPV)) {
     const VPRegionBlock *RegionOfR = Rep->getRegion();
     // Don't consider recipes in replicate regions as uniform yet; their first
     // lane cannot be accessed when executing the replicate region for other
     // lanes.
     if (RegionOfR && RegionOfR->isReplicator())
       return false;
-    return Rep->isSingleScalar() || (preservesUniformity(Rep->getOpcode()) &&
-                                     all_of(Rep->operands(), isSingleScalar));
   }
-  if (isa<VPWidenGEPRecipe, VPBlendRecipe>(VPV))
-    return all_of(VPV->getDefiningRecipe()->operands(), isSingleScalar);
-  if (auto *WidenR = dyn_cast<VPWidenRecipe>(VPV)) {
-    return preservesUniformity(WidenR->getOpcode()) &&
-           all_of(WidenR->operands(), isSingleScalar);
-  }
-  if (auto *VPI = dyn_cast<VPInstruction>(VPV))
-    return VPI->isSingleScalar() || VPI->isVectorToScalar() ||
-           (preservesUniformity(VPI->getOpcode()) &&
-            all_of(VPI->operands(), isSingleScalar));
-  if (auto *RR = dyn_cast<VPReductionRecipe>(VPV))
-    return !RR->isPartialReduction();
-  if (isa<VPVectorPointerRecipe, VPVectorEndPointerRecipe, VPDerivedIVRecipe>(
-          VPV))
-    return true;
-  if (auto *Expr = dyn_cast<VPExpressionRecipe>(VPV))
-    return Expr->isSingleScalar();
-
-  // VPExpandSCEVRecipes must be placed in the entry and are always uniform.
-  return isa<VPExpandSCEVRecipe>(VPV);
+  VPWideningInfo Info = getWideningInfo(VPV);
+  return Info.producesNarrowResult() || Info.isScalarToVector() ||
+         (Info.couldProduceNarrowResult() &&
+          all_of(VPV->getDefiningRecipe()->operands(), isSingleScalar));
 }
 
 bool vputils::isUniformAcrossVFsAndUFs(const VPValue *V) {
@@ -443,13 +484,10 @@ bool vputils::isUniformAcrossVFsAndUFs(const VPValue *V) {
                 isa<AssumeInst, StoreInst>(R->getUnderlyingInstr())) &&
                all_of(R->operands(), isUniformAcrossVFsAndUFs);
       })
-      .Case([](const VPWidenRecipe *R) {
-        return preservesUniformity(R->getOpcode()) &&
+      .Case<VPWidenRecipe, VPInstruction>([](const auto *R) {
+        VPWideningInfo Info = getWideningInfo(R);
+        return (Info.couldProduceNarrowResult() || Info.isScalarToVector()) &&
                all_of(R->operands(), isUniformAcrossVFsAndUFs);
-      })
-      .Case([](const VPInstruction *VPI) {
-        return preservesUniformity(VPI->getOpcode()) &&
-               all_of(VPI->operands(), isUniformAcrossVFsAndUFs);
       })
       .Case([](const VPWidenCastRecipe *R) {
         // A cast is uniform according to its operand.

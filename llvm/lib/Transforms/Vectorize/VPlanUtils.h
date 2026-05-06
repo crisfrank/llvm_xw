@@ -21,6 +21,38 @@ class PredicatedScalarEvolution;
 } // namespace llvm
 
 namespace llvm {
+/// A class keeping track of widening information of various recipes.
+/// A recipe necessarily produces a scalar value if only the Narrow bit is set,
+/// a wide value if only the Wide bit is set, and scalar values for each unroll
+/// part if only the ReplicatePart bit is set. The Narrow bit can be set on Wide
+/// and ReplicatePart recipes, which indicates that the recipe could be
+/// considered narrow if profitable. For instructions not producing values, like
+/// an assume or store, the bits talk about the inherent widening of the recipe.
+/// Finally, there is a class of instructions that necessarily take vector
+/// operands and produce a scalar result, like (Insert|Extract)Element, or
+/// necessarily take a single scalar operand and produce a vector, like
+/// Broadcast: there is no widening decision to make on this class, and it is
+/// marked with the Agnostic bit.
+class VPWideningInfo {
+  unsigned char Info : 4;
+
+public:
+  using VPWideningTy = enum {
+    Narrow = 1 << 0,
+    Wide = 1 << 1,
+    ReplicatePart = 1 << 2,
+    Agnostic = 1 << 3
+  };
+
+  VPWideningInfo(unsigned char Info) : Info(Info) {}
+  operator unsigned char() const { return Info; }
+  bool isVectorToScalar() const { return (Info & Narrow) && (Info & Agnostic); }
+  bool isScalarToVector() const { return (Info & Wide) && (Info & Agnostic); }
+  bool producesNarrowResult() const { return !(Info & (Wide | ReplicatePart)); }
+  bool couldProduceNarrowResult() const { return Info & Narrow; }
+  bool couldProduceWideResult() const { return Info & Wide; }
+  bool couldReplicatePerPart() const { return Info & ReplicatePart; }
+};
 
 namespace vputils {
 /// Returns true if only the first lane of \p Def is used.
@@ -50,6 +82,11 @@ const SCEV *getSCEVExprForVPValue(const VPValue *V,
 /// affine AddRec (i.e. induction ), or an add expression of such operands or a
 /// sign-extended AddRec.
 bool isAddressSCEVForCost(const SCEV *Addr, ScalarEvolution &SE, const Loop *L);
+
+/// Get widening information for a given \p VPV, a live-in or a recipe with a
+/// possible opcode.
+VPWideningInfo getWideningInfo(const VPValue *VPV);
+VPWideningInfo getWideningInfo(const VPRecipeBase &R);
 
 /// Returns true if \p VPV is a single scalar, either because it produces the
 /// same value for all lanes or only has its first lane used.
