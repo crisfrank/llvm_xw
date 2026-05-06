@@ -2500,7 +2500,7 @@ define i64 @lshr_extract_i512_i64(i512 %a0, i512 %a1) nounwind {
 ; AVX512F-LABEL: lshr_extract_i512_i64:
 ; AVX512F:       # %bb.0:
 ; AVX512F-NEXT:    pushq %rax
-; AVX512F-NEXT:    movq {{[0-9]+}}(%rsp), %r10
+; AVX512F-NEXT:    movl {{[0-9]+}}(%rsp), %r10d
 ; AVX512F-NEXT:    vmovaps {{[0-9]+}}(%rsp), %xmm0
 ; AVX512F-NEXT:    vxorps %xmm1, %xmm1, %xmm1
 ; AVX512F-NEXT:    vmovups %zmm1, -{{[0-9]+}}(%rsp)
@@ -2524,7 +2524,7 @@ define i64 @lshr_extract_i512_i64(i512 %a0, i512 %a1) nounwind {
 ; AVX512VL-LABEL: lshr_extract_i512_i64:
 ; AVX512VL:       # %bb.0:
 ; AVX512VL-NEXT:    pushq %rax
-; AVX512VL-NEXT:    movq {{[0-9]+}}(%rsp), %r10
+; AVX512VL-NEXT:    movl {{[0-9]+}}(%rsp), %r10d
 ; AVX512VL-NEXT:    vmovaps {{[0-9]+}}(%rsp), %xmm0
 ; AVX512VL-NEXT:    vxorps %xmm1, %xmm1, %xmm1
 ; AVX512VL-NEXT:    vmovups %ymm1, -{{[0-9]+}}(%rsp)
@@ -2550,7 +2550,7 @@ define i64 @lshr_extract_i512_i64(i512 %a0, i512 %a1) nounwind {
 ; AVX512VBMI-LABEL: lshr_extract_i512_i64:
 ; AVX512VBMI:       # %bb.0:
 ; AVX512VBMI-NEXT:    pushq %rax
-; AVX512VBMI-NEXT:    movq {{[0-9]+}}(%rsp), %r10
+; AVX512VBMI-NEXT:    movl {{[0-9]+}}(%rsp), %r10d
 ; AVX512VBMI-NEXT:    vmovaps {{[0-9]+}}(%rsp), %xmm0
 ; AVX512VBMI-NEXT:    vxorps %xmm1, %xmm1, %xmm1
 ; AVX512VBMI-NEXT:    vmovups %ymm1, -{{[0-9]+}}(%rsp)
@@ -2578,105 +2578,38 @@ define i64 @lshr_extract_i512_i64(i512 %a0, i512 %a1) nounwind {
 }
 
 define i64 @ashr_extract_i512_i64(i512 %a0, i512 %a1) nounwind {
-; SSE-LABEL: ashr_extract_i512_i64:
-; SSE:       # %bb.0:
-; SSE-NEXT:    pushq %rax
-; SSE-NEXT:    movl {{[0-9]+}}(%rsp), %r10d
-; SSE-NEXT:    movq {{[0-9]+}}(%rsp), %rax
-; SSE-NEXT:    movq {{[0-9]+}}(%rsp), %r11
-; SSE-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %rax, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %r9, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %r8, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %rcx, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %rdx, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %rsi, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %rdi, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    sarq $63, %r11
-; SSE-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; SSE-NEXT:    movl %r10d, %ecx
-; SSE-NEXT:    shrl $3, %ecx
-; SSE-NEXT:    andl $56, %ecx
-; SSE-NEXT:    movq -128(%rsp,%rcx), %rax
-; SSE-NEXT:    movq -120(%rsp,%rcx), %rdx
-; SSE-NEXT:    movl %r10d, %ecx
-; SSE-NEXT:    shrdq %cl, %rdx, %rax
-; SSE-NEXT:    popq %rcx
-; SSE-NEXT:    retq
-;
-; AVX2-LABEL: ashr_extract_i512_i64:
-; AVX2:       # %bb.0:
-; AVX2-NEXT:    pushq %rax
-; AVX2-NEXT:    movl {{[0-9]+}}(%rsp), %r10d
-; AVX2-NEXT:    movq {{[0-9]+}}(%rsp), %rax
-; AVX2-NEXT:    movq {{[0-9]+}}(%rsp), %r11
-; AVX2-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %rax, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %r9, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %r8, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %rcx, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %rdx, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %rsi, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %rdi, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    sarq $63, %r11
-; AVX2-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX2-NEXT:    movl %r10d, %ecx
-; AVX2-NEXT:    shrl $3, %ecx
-; AVX2-NEXT:    andl $56, %ecx
-; AVX2-NEXT:    movq -128(%rsp,%rcx), %rax
-; AVX2-NEXT:    movq -120(%rsp,%rcx), %rdx
-; AVX2-NEXT:    movl %r10d, %ecx
-; AVX2-NEXT:    shrdq %cl, %rdx, %rax
-; AVX2-NEXT:    popq %rcx
-; AVX2-NEXT:    retq
-;
-; AVX512-LABEL: ashr_extract_i512_i64:
-; AVX512:       # %bb.0:
-; AVX512-NEXT:    pushq %rax
-; AVX512-NEXT:    movq %rcx, %rax
-; AVX512-NEXT:    movq {{[0-9]+}}(%rsp), %rcx
-; AVX512-NEXT:    movq {{[0-9]+}}(%rsp), %r10
-; AVX512-NEXT:    movq {{[0-9]+}}(%rsp), %r11
-; AVX512-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %r10, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %r9, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %r8, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %rax, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %rdx, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %rsi, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %rdi, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    sarq $63, %r11
-; AVX512-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
-; AVX512-NEXT:    movl %ecx, %edx
-; AVX512-NEXT:    shrl $3, %edx
-; AVX512-NEXT:    andl $56, %edx
-; AVX512-NEXT:    movq -128(%rsp,%rdx), %rax
-; AVX512-NEXT:    movq -120(%rsp,%rdx), %rdx
-; AVX512-NEXT:    # kill: def $cl killed $cl killed $rcx
-; AVX512-NEXT:    shrdq %cl, %rdx, %rax
-; AVX512-NEXT:    popq %rcx
-; AVX512-NEXT:    retq
+; CHECK-LABEL: ashr_extract_i512_i64:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    pushq %rax
+; CHECK-NEXT:    movl {{[0-9]+}}(%rsp), %r10d
+; CHECK-NEXT:    movq {{[0-9]+}}(%rsp), %rax
+; CHECK-NEXT:    movq {{[0-9]+}}(%rsp), %r11
+; CHECK-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %rax, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %r9, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %r8, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %rcx, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %rdx, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %rsi, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %rdi, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    sarq $63, %r11
+; CHECK-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movq %r11, -{{[0-9]+}}(%rsp)
+; CHECK-NEXT:    movl %r10d, %ecx
+; CHECK-NEXT:    shrl $3, %ecx
+; CHECK-NEXT:    andl $56, %ecx
+; CHECK-NEXT:    movq -128(%rsp,%rcx), %rax
+; CHECK-NEXT:    movq -120(%rsp,%rcx), %rdx
+; CHECK-NEXT:    movl %r10d, %ecx
+; CHECK-NEXT:    shrdq %cl, %rdx, %rax
+; CHECK-NEXT:    popq %rcx
+; CHECK-NEXT:    retq
   %b = ashr i512 %a0, %a1
   %r = trunc i512 %b to i64
   ret i64 %r
