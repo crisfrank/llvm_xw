@@ -332,10 +332,8 @@ ExecutionEngine::create(Operation *m, const ExecutionEngineOptions &options,
 
     if (useJITLink) {
       // JITLink path
+      LDBG() << "Using ObjectLinkingLayer (JITLink)";
       objectLayer = std::make_unique<llvm::orc::ObjectLinkingLayer>(session);
-
-      LLVM_DEBUG(llvm::dbgs() << "Using ObjectLinkingLayer (JITLink)\n");
-
     } else {
       // RuntimeDyld path
       auto rtDyldLayer = std::make_unique<llvm::orc::RTDyldObjectLinkingLayer>(
