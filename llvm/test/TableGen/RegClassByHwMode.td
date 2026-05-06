@@ -144,6 +144,24 @@ include "Common/RegClassByHwModeCommon.td"
 
 
 
+// DISASM: DecodeStatus dbgFailOpd(const char *Op, const char *Desc, const char *Decoder,
+// DISASM-NEXT:                         bool *DecodeComplete = nullptr) {
+// DISASM-NEXT:   LLVM_DEBUG(dbgs() << "OPC_Decode for " << Op << ": " << Desc << " using "
+// DISASM-NEXT:                     << Decoder << " : FAIL\n");
+// DISASM-NEXT:   if (DecodeComplete)
+// DISASM-NEXT:     *DecodeComplete = false;
+// DISASM-NEXT:   return MCDisassembler::Fail;
+// DISASM-NEXT: }
+// DISASM-EMPTY:
+// DISASM-NEXT{LITERAL}: [[maybe_unused]] DecodeStatus dbgFailInsn(const char *Name, const char *Decoder,
+// DISASM-NEXT:                                           bool *DecodeComplete = nullptr) {
+// DISASM-NEXT:   LLVM_DEBUG(dbgs() << "OPC_Decode for " << Name << ": insn using " << Decoder
+// DISASM-NEXT:                     << " : FAIL\n");
+// DISASM-NEXT:   if (DecodeComplete)
+// DISASM-NEXT:     *DecodeComplete = false;
+// DISASM-NEXT:   return MCDisassembler::Fail;
+// DISASM-NEXT: }
+
 // DISASM{LITERAL}: [[maybe_unused]]
 // DISASM-NEXT: static DecodeStatus DecodeMyPtrRCRegClassByHwMode(MCInst &Inst, unsigned Imm, uint64_t Addr, const MCDisassembler *Decoder) {
 // DISASM-NEXT:   switch (Decoder->getSubtargetInfo().getHwMode(MCSubtargetInfo::HwMode_RegInfo)) {
@@ -185,19 +203,25 @@ include "Common/RegClassByHwModeCommon.td"
 // DISASM: static DecodeStatus decodeToMCInst(
 // DISASM:   switch (Idx) {
 // DISASM: case 0:
-// DISASM: if (!Check(S, DecodeYRegs_EvenIfRequiredRegClassByHwMode(MI, tmp, Address, Decoder))) { return MCDisassembler::Fail; }
-// DISASM: if (!Check(S, DecodeXRegs_EvenIfRequiredRegClassByHwMode(MI, tmp, Address, Decoder))) { return MCDisassembler::Fail; }
+// DISASM: tmp = fieldFromInstruction(insn, 0, 3);
+// DISASM: if (!Check(S, DecodeYRegs_EvenIfRequiredRegClassByHwMode(MI, tmp, Address, Decoder))) return dbgFailOpd("dst", "field(0,3)", "DecodeYRegs_EvenIfRequiredRegClassByHwMode");
+// DISASM: tmp = fieldFromInstruction(insn, 3, 2);
+// DISASM: if (!Check(S, DecodeXRegs_EvenIfRequiredRegClassByHwMode(MI, tmp, Address, Decoder))) return dbgFailOpd("src", "field(3,2)", "DecodeXRegs_EvenIfRequiredRegClassByHwMode");
 
 // DISASM: case 1:
-// DISASM: if (!Check(S, DecodeXRegs_EvenIfRequiredRegClassByHwMode(MI, tmp, Address, Decoder))) { return MCDisassembler::Fail; }
+// DISASM: tmp = fieldFromInstruction(insn, 3, 2);
+// DISASM: if (!Check(S, DecodeXRegs_EvenIfRequiredRegClassByHwMode(MI, tmp, Address, Decoder))) return dbgFailOpd("src", "field(3,2)", "DecodeXRegs_EvenIfRequiredRegClassByHwMode");
 
 // DISASM: case 2:
-// DISASM: if (!Check(S, DecodeXRegs_EvenRegisterClass(MI, tmp, Address, Decoder))) { return MCDisassembler::Fail; }
+// DISASM: tmp = fieldFromInstruction(insn, 3, 2);
+// DISASM: if (!Check(S, DecodeXRegs_EvenRegisterClass(MI, tmp, Address, Decoder))) return dbgFailOpd("src", "field(3,2)", "DecodeXRegs_EvenRegisterClass");
 // DISASM: case 3:
-// DISASM: if (!Check(S, DecodeXRegsRegisterClass(MI, tmp, Address, Decoder))) { return MCDisassembler::Fail; }
+// DISASM: tmp = fieldFromInstruction(insn, 3, 2);
+// DISASM: if (!Check(S, DecodeXRegsRegisterClass(MI, tmp, Address, Decoder))) return dbgFailOpd("src", "field(3,2)", "DecodeXRegsRegisterClass");
 
 // DISASM: case 4:
-// DISASM: if (!Check(S, YEvenIfRequiredCustomDecoder(MI, tmp, Address, Decoder))) { return MCDisassembler::Fail; }
+// DISASM: tmp = fieldFromInstruction(insn, 3, 2);
+// DISASM: if (!Check(S, YEvenIfRequiredCustomDecoder(MI, tmp, Address, Decoder))) return dbgFailOpd("src", "field(3,2)", "YEvenIfRequiredCustomDecoder");
 
 
 // ISEL-SDAG: MatcherTable
