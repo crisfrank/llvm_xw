@@ -172,6 +172,12 @@ functions:
       - type: void **
       - type: size_t
       - type: size_t
+  - name: putenv
+    standards:
+      - posix
+    return_type: int
+    arguments:
+      - type: char *
   - name: qsort
     standards:
       - stdc
@@ -209,6 +215,14 @@ functions:
     return_type: void
     arguments:
       - type: unsigned int
+  - name: setenv
+    standards:
+      - posix
+    return_type: int
+    arguments:
+      - type: const char *
+      - type: const char *
+      - type: int
   - name: strfromd
     standards:
       - stdc
@@ -352,6 +366,12 @@ functions:
   - name: system
     standards:
       - stdc
+    return_type: int
+    arguments:
+      - type: const char *
+  - name: unsetenv
+    standards:
+      - posix
     return_type: int
     arguments:
       - type: const char *

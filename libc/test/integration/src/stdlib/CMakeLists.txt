@@ -19,6 +19,45 @@ add_integration_test(
 
 if(${LIBC_TARGET_OS} STREQUAL "linux")
   add_integration_test(
+    setenv_test
+    SUITE
+      stdlib-integration-tests
+    SRCS
+      setenv_test.cpp
+    DEPENDS
+      libc.src.stdlib.getenv
+      libc.src.stdlib.setenv
+      libc.src.string.strcmp
+  )
+
+  add_integration_test(
+    putenv_test
+    SUITE
+      stdlib-integration-tests
+    SRCS
+      putenv_test.cpp
+    DEPENDS
+      libc.src.stdlib.getenv
+      libc.src.stdlib.putenv
+      libc.src.string.strcmp
+  )
+
+  add_integration_test(
+    unsetenv_test
+    SUITE
+      stdlib-integration-tests
+    SRCS
+      unsetenv_test.cpp
+    DEPENDS
+      libc.src.stdlib.getenv
+      libc.src.stdlib.setenv
+      libc.src.stdlib.unsetenv
+      libc.src.string.strcmp
+  )
+endif()
+
+if(${LIBC_TARGET_OS} STREQUAL "linux")
+  add_integration_test(
     abort_test
     SUITE
       stdlib-integration-tests
