@@ -351,9 +351,7 @@ ExecutionEngine::create(Operation *m, const ExecutionEngineOptions &options,
       if (engine->perfListener)
         rtDyldLayer->registerJITEventListener(*engine->perfListener);
 
-      LLVM_DEBUG(llvm::dbgs() << "Using RTDyldObjectLinkingLayer\n");
-
-      // Upcast
+      LDBG() << "mlir::ExecutionEngine initialized with RTDyldObjectLinkingLayer engine";
       objectLayer = std::move(rtDyldLayer);
     }
 
