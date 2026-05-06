@@ -623,7 +623,7 @@ static bool shouldBeAdjustedToZero(Register LHS, const APInt &C,
     return true;
   }
 
-  if (!MRI.hasOneNonDBGUse(LHS) && !IsAndLHS)
+  if (!IsAndLHS && !MRI.hasOneNonDBGUse(LHS))
     return false;
 
   if (C.isAllOnes() && (P == CmpInst::ICMP_SLE || P == CmpInst::ICMP_SGT)) {
