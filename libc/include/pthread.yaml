@@ -50,6 +50,8 @@ macros:
     standards:
       - gnu
     macro_header: pthread-macros.h
+  - macro_name: __pthread_get_id
+    macro_header: pthread-macros.h
 types:
   - type_name: pthread_t
   - type_name: pthread_once_t
