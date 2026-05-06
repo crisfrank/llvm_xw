@@ -8868,12 +8868,11 @@ llvm::getFlippedStrictnessPredicateAndConstant(CmpPredicate Pred, Constant *C) {
   return std::make_pair(NewPred, NewC);
 }
 
-static SelectPatternResult matchSelectPattern(CmpInst::Predicate Pred,
-                                              FastMathFlags FMF,
-                                              Value *CmpLHS, Value *CmpRHS,
-                                              Value *TrueVal, Value *FalseVal,
-                                              Value *&LHS, Value *&RHS,
-                                              unsigned Depth) {
+static SelectPatternResult
+matchSelectPattern(CmpInst::Predicate Pred, FastMathFlags FMF,
+                   FastMathFlags CmpFMF, Value *CmpLHS, Value *CmpRHS,
+                   Value *TrueVal, Value *FalseVal, Value *&LHS, Value *&RHS,
+                   unsigned Depth) {
   bool HasMismatchedZeros = false;
   if (CmpInst::isFPPredicate(Pred)) {
     // IEEE-754 ignores the sign of 0.0 in comparisons. So if the select has one
@@ -8931,8 +8930,8 @@ static SelectPatternResult matchSelectPattern(CmpInst::Predicate Pred,
   //     ordered comparison fails), which could be NaN or non-NaN.
   // so here we discover exactly what NaN behavior is required/accepted.
   if (CmpInst::isFPPredicate(Pred)) {
-    bool LHSSafe = isKnownNonNaN(CmpLHS, FMF);
-    bool RHSSafe = isKnownNonNaN(CmpRHS, FMF);
+    bool LHSSafe = isKnownNonNaN(CmpLHS, CmpFMF);
+    bool RHSSafe = isKnownNonNaN(CmpRHS, CmpFMF);
 
     if (LHSSafe && RHSSafe) {
       // Both operands are known non-NaN.
@@ -9208,6 +9207,11 @@ SelectPatternResult llvm::matchDecomposedSelectPattern(
   if (isa<FPMathOperator>(CmpI) && CmpI->hasNoNaNs())
     FMF.setNoNaNs();
 
+  // Fast-math flags on the compare instruction.
+  FastMathFlags CmpFMF;
+  if (isa<FPMathOperator>(CmpI))
+    CmpFMF = CmpI->getFastMathFlags();
+
   // Bail out early.
   if (CmpI->isEquality())
     return {SPF_UNKNOWN, SPNB_NA, false};
@@ -9219,7 +9223,7 @@ SelectPatternResult llvm::matchDecomposedSelectPattern(
       // -0.0 because there is no corresponding integer value.
       if (*CastOp == Instruction::FPToSI || *CastOp == Instruction::FPToUI)
         FMF.setNoSignedZeros();
-      return ::matchSelectPattern(Pred, FMF, CmpLHS, CmpRHS,
+      return ::matchSelectPattern(Pred, FMF, CmpFMF, CmpLHS, CmpRHS,
                                   cast<CastInst>(TrueVal)->getOperand(0), C,
                                   LHS, RHS, Depth);
     }
@@ -9228,13 +9232,13 @@ SelectPatternResult llvm::matchDecomposedSelectPattern(
       // -0.0 because there is no corresponding integer value.
       if (*CastOp == Instruction::FPToSI || *CastOp == Instruction::FPToUI)
         FMF.setNoSignedZeros();
-      return ::matchSelectPattern(Pred, FMF, CmpLHS, CmpRHS,
-                                  C, cast<CastInst>(FalseVal)->getOperand(0),
-                                  LHS, RHS, Depth);
+      return ::matchSelectPattern(Pred, FMF, CmpFMF, CmpLHS, CmpRHS, C,
+                                  cast<CastInst>(FalseVal)->getOperand(0), LHS,
+                                  RHS, Depth);
     }
   }
-  return ::matchSelectPattern(Pred, FMF, CmpLHS, CmpRHS, TrueVal, FalseVal,
-                              LHS, RHS, Depth);
+  return ::matchSelectPattern(Pred, FMF, CmpFMF, CmpLHS, CmpRHS, TrueVal,
+                              FalseVal, LHS, RHS, Depth);
 }
 
 CmpInst::Predicate llvm::getMinMaxPred(SelectPatternFlavor SPF, bool Ordered) {
