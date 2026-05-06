@@ -7109,7 +7109,18 @@ static void emitLoadScalarOpsFromVGPRLoop(
     unsigned NumSubRegs = RegSize / 32;
     Register VScalarOp = ScalarOp->getReg();
 
+    const TargetRegisterClass *RFLSrcRC =
+        TII.getRegClass(TII.get(AMDGPU::V_READFIRSTLANE_B32), 1);
+
     if (NumSubRegs == 1) {
+      const TargetRegisterClass *VScalarOpRC = MRI.getRegClass(VScalarOp);
+      if (const TargetRegisterClass *Common =
+              TRI->getCommonSubClass(VScalarOpRC, RFLSrcRC);
+          Common && Common != VScalarOpRC) {
+        Register VRReg = MRI.createVirtualRegister(Common);
+        BuildMI(LoopBB, I, DL, TII.get(AMDGPU::COPY), VRReg).addReg(VScalarOp);
+        VScalarOp = VRReg;
+      }
       Register CurReg = MRI.createVirtualRegister(&AMDGPU::SReg_32_XM0RegClass);
 
       BuildMI(LoopBB, I, DL, TII.get(AMDGPU::V_READFIRSTLANE_B32), CurReg)
@@ -7827,6 +7838,38 @@ void SIInstrInfo::createWaterFallForSiCall(MachineInstr *MI,
   while (End != MBB.end() && End->isCopy() &&
          MI->definesRegister(End->getOperand(1).getReg(), &RI))
     ++End;
+
+  MachineRegisterInfo &MRI = MBB.getParent()->getRegInfo();
+  auto DominatesStart = [&](const MachineInstr *Q) -> bool {
+    if (!Q)
+      return false;
+    if (MDT)
+      return MDT->dominates(Q, &*Start);
+    if (Q->getParent() != &MBB)
+      return true;
+    for (auto It = MBB.begin(); It != Start; ++It)
+      if (&*It == Q)
+        return true;
+    return false;
+  };
+  for (MachineOperand *MO : ScalarOps) {
+    if (!MO->isReg())
+      continue;
+    Register R = MO->getReg();
+    if (!R.isVirtual())
+      continue;
+    MachineInstr *DefMI = MRI.getVRegDef(R);
+    if (!DefMI || !DefMI->isCopy() || DefMI->getParent() != &MBB ||
+        DominatesStart(DefMI))
+      continue;
+    const MachineOperand &Src = DefMI->getOperand(1);
+    if (!Src.isReg() || !Src.getReg().isVirtual() ||
+        !DominatesStart(MRI.getVRegDef(Src.getReg())))
+      continue;
+    for (MachineOperand &U : DefMI->all_uses())
+      MRI.clearKillFlags(U.getReg());
+    MBB.splice(Start, &MBB, DefMI->getIterator());
+  }
 
   generateWaterFallLoop(*this, *MI, ScalarOps, MDT, Start, End, PhySGPRs);
 }
