@@ -12,13 +12,28 @@
 //===----------------------------------------------------------------------===//
 
 #include "llvm/Support/InstructionCost.h"
+#include "llvm/Support/Format.h"
 #include "llvm/Support/raw_ostream.h"
 
 using namespace llvm;
 
 void InstructionCost::print(raw_ostream &OS) const {
-  if (isValid())
-    OS << Value;
-  else
+  using UnsignedCostType = std::make_unsigned_t<CostType>;
+  if (isValid()) {
+    UnsignedCostType AbsValue = (Value < 0)
+                                    ? -((std::make_unsigned_t<CostType>)(Value))
+                                    : ((std::make_unsigned_t<CostType>)(Value));
+    UnsignedCostType WholeNumber = AbsValue / CostGranularity;
+    UnsignedCostType Remainder = AbsValue % CostGranularity;
+    if (Value < 0)
+      OS << "-";
+    UnsignedCostType RemainderHundreds = (Remainder * 100) / CostGranularity;
+    while (RemainderHundreds % 10 == 0 && RemainderHundreds)
+      RemainderHundreds /= 10;
+    OS << WholeNumber;
+    if (RemainderHundreds)
+      OS << "." << RemainderHundreds;
+  } else {
     OS << "Invalid";
+  }
 }
