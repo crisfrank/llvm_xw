@@ -1982,15 +1982,21 @@ void JumpThreadingPass::updateSSA(BasicBlock *BB, BasicBlock *NewBB,
   for (Instruction &I : *BB) {
     // Scan all uses of this instruction to see if it is used outside of its
     // block, and if so, record them in UsesToRename.
+
+    SmallVector<Instruction *> LifetimeMarkers;
     for (Use &U : I.uses()) {
       Instruction *User = cast<Instruction>(U.getUser());
-      if (PHINode *UserPN = dyn_cast<PHINode>(User)) {
-        if (UserPN->getIncomingBlock(U) == BB)
+      if (isa<AllocaInst>(&I) && User->isLifetimeStartOrEnd()) {
+        LifetimeMarkers.push_back(User);
+        UsesToRename.push_back(&U);
+      } else {
+        if (PHINode *UserPN = dyn_cast<PHINode>(User)) {
+          if (UserPN->getIncomingBlock(U) == BB)
+            continue;
+        } else if (User->getParent() == BB)
           continue;
-      } else if (User->getParent() == BB)
-        continue;
-
-      UsesToRename.push_back(&U);
+        UsesToRename.push_back(&U);
+      }
     }
 
     // Find debug values outside of the block
@@ -2018,6 +2024,25 @@ void JumpThreadingPass::updateSSA(BasicBlock *BB, BasicBlock *NewBB,
       DbgVariableRecords.clear();
     }
 
+    // Lifetime markers cannot be rewritten through PHIs. If threading leaves
+    // one of them pointing at a PHI, drop the whole set.
+    bool HasPhiArg = false;
+    for (Instruction *User : LifetimeMarkers) {
+      auto *CB = cast<CallBase>(User);
+
+      // Lifetime markers have two common signatures:
+      // @llvm.lifetime.start.p0(ptr)
+      // @llvm.lifetime.start(i64, ptr)
+      if (isa<PHINode>(
+              CB->getOperand(CB->arg_size() - 1)->stripPointerCasts())) {
+        HasPhiArg = true;
+        break;
+      }
+    }
+    if (HasPhiArg) {
+      for (Instruction *User : LifetimeMarkers)
+        User->eraseFromParent();
+    }
     LLVM_DEBUG(dbgs() << "\n");
   }
 }
