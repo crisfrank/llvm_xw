@@ -61,13 +61,14 @@ let FunctionMapper = "AArch64_AM::getShiftType" in {
 // Generic predicates.
 
 // Check for ZR in a register operand.
-foreach I = {1-3} in {
+foreach I = {0-3} in {
   def CheckIsReg#I#Zero : CheckAll<
                             [CheckIsRegOperand<I>,
                              CheckAny<
                                [CheckRegOperand<I, WZR>,
                                 CheckRegOperand<I, XZR>]>]>;
 }
+def IsReg0ZeroPred  : MCSchedPredicate<CheckIsReg0Zero>;
 def IsReg1ZeroPred  : MCSchedPredicate<CheckIsReg1Zero>;
 def IsReg2ZeroPred  : MCSchedPredicate<CheckIsReg2Zero>;
 def IsReg3ZeroPred  : MCSchedPredicate<CheckIsReg3Zero>;
