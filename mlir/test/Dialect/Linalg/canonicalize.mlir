@@ -1176,6 +1176,38 @@ func.func @broadcast_same_shape(%input: tensor<2x3xf32>, %init: tensor<2x3xf32>)
 
 // -----
 
+// CHECK-LABEL: @broadcast_splat_constant_to_fill
+//  CHECK-SAME:     %[[INIT:[a-zA-Z0-9]+]]: tensor<2x3xf32>
+//       CHECK:   %[[CST:.+]] = arith.constant {{.*}} : f32
+//       CHECK:   %[[FILL:.+]] = linalg.fill ins(%[[CST]] : f32) outs(%[[INIT]] : tensor<2x3xf32>) -> tensor<2x3xf32>
+//   CHECK-NOT:   linalg.broadcast
+//       CHECK:   return %[[FILL]] : tensor<2x3xf32>
+func.func @broadcast_splat_constant_to_fill(%init: tensor<2x3xf32>) -> tensor<2x3xf32> {
+  %cst = arith.constant dense<1.000000e+00> : tensor<3xf32>
+  %0 = linalg.broadcast
+      ins(%cst: tensor<3xf32>)
+      outs(%init: tensor<2x3xf32>)
+      dimensions = [0]
+  return %0 : tensor<2x3xf32>
+}
+
+// -----
+
+// CHECK-LABEL: @broadcast_non_splat_constant
+//       CHECK:   %[[CST:.+]] = arith.constant dense<[1.000000e+00, 2.000000e+00, 3.000000e+00]> : tensor<3xf32>
+//       CHECK:   %[[BROADCAST:.+]] = linalg.broadcast ins(%[[CST]] : tensor<3xf32>) outs({{.*}} : tensor<2x3xf32>) dimensions = [0]
+//       CHECK:   return %[[BROADCAST]] : tensor<2x3xf32>
+func.func @broadcast_non_splat_constant(%init: tensor<2x3xf32>) -> tensor<2x3xf32> {
+  %cst = arith.constant dense<[1.000000e+00, 2.000000e+00, 3.000000e+00]> : tensor<3xf32>
+  %0 = linalg.broadcast
+      ins(%cst: tensor<3xf32>)
+      outs(%init: tensor<2x3xf32>)
+      dimensions = [0]
+  return %0 : tensor<2x3xf32>
+}
+
+// -----
+
 // CHECK-LABEL: @broadcast_broadcast_fold
 //  CHECK-SAME:     %[[INPUT:[a-zA-Z0-9]+]]: tensor<2xf32>
 //  CHECK-SAME:     %[[INIT1:[a-zA-Z0-9]+]]: tensor<2x3xf32>
