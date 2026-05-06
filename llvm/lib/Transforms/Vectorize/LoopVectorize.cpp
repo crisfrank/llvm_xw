@@ -55,6 +55,7 @@
 
 #include "llvm/Transforms/Vectorize/LoopVectorize.h"
 #include "LoopVectorizationPlanner.h"
+#include "LoopVectorizationUtils.h"
 #include "VPRecipeBuilder.h"
 #include "VPlan.h"
 #include "VPlanAnalysis.h"
@@ -700,42 +701,6 @@ static DebugLoc getDebugLocFromInstOrOperands(Instruction *I) {
   return I->getDebugLoc();
 }
 
-/// Write a \p DebugMsg about vectorization to the debug output stream. If \p I
-/// is passed, the message relates to that particular instruction.
-#ifndef NDEBUG
-static void debugVectorizationMessage(const StringRef Prefix,
-                                      const StringRef DebugMsg,
-                                      Instruction *I) {
-  dbgs() << "LV: " << Prefix << DebugMsg;
-  if (I != nullptr)
-    dbgs() << " " << *I;
-  else
-    dbgs() << '.';
-  dbgs() << '\n';
-}
-#endif
-
-/// Create an analysis remark that explains why vectorization failed
-///
-/// \p PassName is the name of the pass (e.g. can be AlwaysPrint).  \p
-/// RemarkName is the identifier for the remark.  If \p I is passed it is an
-/// instruction that prevents vectorization.  Otherwise \p TheLoop is used for
-/// the location of the remark. If \p DL is passed, use it as debug location for
-/// the remark. \return the remark object that can be streamed to.
-static OptimizationRemarkAnalysis
-createLVAnalysis(const char *PassName, StringRef RemarkName,
-                 const Loop *TheLoop, Instruction *I, DebugLoc DL = {}) {
-  BasicBlock *CodeRegion = I ? I->getParent() : TheLoop->getHeader();
-  // If debug location is attached to the instruction, use it. Otherwise if DL
-  // was not provided, use the loop's.
-  if (I && I->getDebugLoc())
-    DL = I->getDebugLoc();
-  else if (!DL)
-    DL = TheLoop->getStartLoc();
-
-  return OptimizationRemarkAnalysis(PassName, RemarkName, DL, CodeRegion);
-}
-
 namespace llvm {
 
 /// Return the runtime value for VF.
@@ -743,70 +708,9 @@ Value *getRuntimeVF(IRBuilderBase &B, Type *Ty, ElementCount VF) {
   return B.CreateElementCount(Ty, VF);
 }
 
-void reportVectorizationFailure(const StringRef DebugMsg,
-                                const StringRef OREMsg, const StringRef ORETag,
-                                OptimizationRemarkEmitter *ORE, Loop *TheLoop,
-                                Instruction *I) {
-  LLVM_DEBUG(debugVectorizationMessage("Not vectorizing: ", DebugMsg, I));
-  LoopVectorizeHints Hints(TheLoop, false /* doesn't matter */, *ORE);
-  ORE->emit(
-      createLVAnalysis(Hints.vectorizeAnalysisPassName(), ORETag, TheLoop, I)
-      << "loop not vectorized: " << OREMsg);
-}
-
-void reportVectorizationInfo(const StringRef Msg, const StringRef ORETag,
-                             OptimizationRemarkEmitter *ORE,
-                             const Loop *TheLoop, Instruction *I, DebugLoc DL) {
-  LLVM_DEBUG(debugVectorizationMessage("", Msg, I));
-  LoopVectorizeHints Hints(TheLoop, false /* doesn't matter */, *ORE);
-  ORE->emit(createLVAnalysis(Hints.vectorizeAnalysisPassName(), ORETag, TheLoop,
-                             I, DL)
-            << Msg);
-}
-
-/// Report successful vectorization of the loop. In case an outer loop is
-/// vectorized, prepend "outer" to the vectorization remark.
-static void reportVectorization(OptimizationRemarkEmitter *ORE, Loop *TheLoop,
-                                VectorizationFactor VF, unsigned IC) {
-  LLVM_DEBUG(debugVectorizationMessage(
-      "Vectorizing: ", TheLoop->isInnermost() ? "innermost loop" : "outer loop",
-      nullptr));
-  StringRef LoopType = TheLoop->isInnermost() ? "" : "outer ";
-  ORE->emit([&]() {
-    return OptimizationRemark(LV_NAME, "Vectorized", TheLoop->getStartLoc(),
-                              TheLoop->getHeader())
-           << "vectorized " << LoopType << "loop (vectorization width: "
-           << ore::NV("VectorizationFactor", VF.Width)
-           << ", interleaved count: " << ore::NV("InterleaveCount", IC) << ")";
-  });
-}
-
 } // end namespace llvm
 
 namespace llvm {
-
-// Loop vectorization cost-model hints how the epilogue/tail loop should be
-// lowered.
-enum EpilogueLowering {
-
-  // The default: allowing epilogues.
-  CM_EpilogueAllowed,
-
-  // Vectorization with OptForSize: don't allow epilogues.
-  CM_EpilogueNotAllowedOptSize,
-
-  // A special case of vectorisation with OptForSize: loops with a very small
-  // trip count are considered for vectorization under OptForSize, thereby
-  // making sure the cost of their loop body is dominant, free of runtime
-  // guards and scalar iteration overheads.
-  CM_EpilogueNotAllowedLowTripLoop,
-
-  // Loop hint indicating an epilogue is undesired, apply tail folding.
-  CM_EpilogueNotNeededFoldTail,
-
-  // Directive indicating we must either fold the epilogue/tail or not vectorize
-  CM_EpilogueNotAllowedFoldTail
-};
 
 /// LoopVectorizationCostModel - estimates the expected speedups due to
 /// vectorization.
@@ -819,9 +723,9 @@ class LoopVectorizationCostModel {
   friend class LoopVectorizationPlanner;
 
 public:
-  LoopVectorizationCostModel(EpilogueLowering SEL, Loop *L,
-                             PredicatedScalarEvolution &PSE, LoopInfo *LI,
-                             LoopVectorizationLegality *Legal,
+  LoopVectorizationCostModel(LoopVectorizationUtils::EpilogueLowering SEL,
+                             Loop *L, PredicatedScalarEvolution &PSE,
+                             LoopInfo *LI, LoopVectorizationLegality *Legal,
                              const TargetTransformInfo &TTI,
                              const TargetLibraryInfo *TLI, AssumptionCache *AC,
                              OptimizationRemarkEmitter *ORE,
@@ -836,7 +740,8 @@ public:
   /// \return An upper bound for the vectorization factors (both fixed and
   /// scalable). If the factors are 0, vectorization and interleaving should be
   /// avoided up front.
-  FixedScalableVFPair computeMaxVF(ElementCount UserVF, unsigned UserIC);
+  FixedScalableVFPair computeMaxVF(ElementCount UserVF, unsigned UserIC,
+                                   ElementCount TC, unsigned MaxTC);
 
   /// Memory access instruction may be vectorized in more than one way.
   /// Form of instruction after vectorization depends on cost.
@@ -1167,13 +1072,15 @@ public:
   /// Returns true if an epilogue is allowed (e.g., not prevented by
   /// optsize or a loop hint annotation).
   bool isEpilogueAllowed() const {
-    return EpilogueLoweringStatus == CM_EpilogueAllowed;
+    return EpilogueLoweringStatus == LoopVectorizationUtils::EpilogueAllowed;
   }
 
   /// Returns true if tail-folding is preferred over an epilogue.
   bool preferTailFoldedLoop() const {
-    return EpilogueLoweringStatus == CM_EpilogueNotNeededFoldTail ||
-           EpilogueLoweringStatus == CM_EpilogueNotAllowedFoldTail;
+    return EpilogueLoweringStatus ==
+               LoopVectorizationUtils::EpilogueNotNeededFoldTail ||
+           EpilogueLoweringStatus ==
+               LoopVectorizationUtils::EpilogueNotAllowedFoldTail;
   }
 
   /// Returns the TailFoldingStyle that is best for the current loop.
@@ -1207,8 +1114,9 @@ public:
       return;
     // If for some reason EVL mode is unsupported, fallback to an epilogue
     // if it's allowed, or DataWithoutLaneMask otherwise.
-    if (EpilogueLoweringStatus == CM_EpilogueAllowed ||
-        EpilogueLoweringStatus == CM_EpilogueNotNeededFoldTail)
+    if (EpilogueLoweringStatus == LoopVectorizationUtils::EpilogueAllowed ||
+        EpilogueLoweringStatus ==
+            LoopVectorizationUtils::EpilogueNotNeededFoldTail)
       ChosenTailFoldingStyle = TailFoldingStyle::None;
     else
       ChosenTailFoldingStyle = TailFoldingStyle::DataWithoutLaneMask;
@@ -1362,7 +1270,8 @@ private:
   /// or as a peel-loop to handle gaps in interleave-groups.
   /// Under optsize and when the trip count is very small we don't allow any
   /// iterations to execute in the scalar loop.
-  EpilogueLowering EpilogueLoweringStatus = CM_EpilogueAllowed;
+  LoopVectorizationUtils::EpilogueLowering EpilogueLoweringStatus =
+      LoopVectorizationUtils::EpilogueAllowed;
 
   /// Control finally chosen tail folding style.
   TailFoldingStyle ChosenTailFoldingStyle = TailFoldingStyle::None;
@@ -2867,67 +2776,28 @@ void LoopVectorizationCostModel::collectLoopUniforms(ElementCount VF) {
 }
 
 FixedScalableVFPair
-LoopVectorizationCostModel::computeMaxVF(ElementCount UserVF, unsigned UserIC) {
-  if (Legal->getRuntimePointerChecking()->Need && TTI.hasBranchDivergence()) {
-    // TODO: It may be useful to do since it's still likely to be dynamically
-    // uniform if the target can skip.
-    reportVectorizationFailure(
-        "Not inserting runtime ptr check for divergent target",
-        "runtime pointer checks needed. Not enabled for divergent target",
-        "CantVersionLoopWithDivergentTarget", ORE, TheLoop);
-    return FixedScalableVFPair::getNone();
-  }
-
-  ScalarEvolution *SE = PSE.getSE();
-  ElementCount TC = getSmallConstantTripCount(SE, TheLoop);
-  unsigned MaxTC = PSE.getSmallConstantMaxTripCount();
-  if (!MaxTC && EpilogueLoweringStatus == CM_EpilogueAllowed)
-    MaxTC = getMaxTCFromNonZeroRange(PSE, TheLoop);
-  LLVM_DEBUG(dbgs() << "LV: Found trip count: " << TC << '\n');
-  if (TC != ElementCount::getFixed(MaxTC))
-    LLVM_DEBUG(dbgs() << "LV: Found maximum trip count: " << MaxTC << '\n');
-  if (TC.isScalar()) {
-    reportVectorizationFailure("Single iteration (non) loop",
-        "loop trip count is one, irrelevant for vectorization",
-        "SingleIterationLoop", ORE, TheLoop);
-    return FixedScalableVFPair::getNone();
-  }
-
-  // If BTC matches the widest induction type and is -1 then the trip count
-  // computation will wrap to 0 and the vector trip count will be 0. Do not try
-  // to vectorize.
-  const SCEV *BTC = SE->getBackedgeTakenCount(TheLoop);
-  if (!isa<SCEVCouldNotCompute>(BTC) &&
-      BTC->getType()->getScalarSizeInBits() >=
-          Legal->getWidestInductionType()->getScalarSizeInBits() &&
-      SE->isKnownPredicate(CmpInst::ICMP_EQ, BTC,
-                           SE->getMinusOne(BTC->getType()))) {
-    reportVectorizationFailure(
-        "Trip count computation wrapped",
-        "backedge-taken count is -1, loop trip count wrapped to 0",
-        "TripCountWrapped", ORE, TheLoop);
-    return FixedScalableVFPair::getNone();
-  }
-
+LoopVectorizationCostModel::computeMaxVF(ElementCount UserVF, unsigned UserIC,
+                                         ElementCount TC, unsigned MaxTC) {
   assert(WideningDecisions.empty() && CallWideningDecisions.empty() &&
          Uniforms.empty() && Scalars.empty() &&
          "No cost-modeling decisions should have been taken at this point");
 
   switch (EpilogueLoweringStatus) {
-  case CM_EpilogueAllowed:
+  case LoopVectorizationUtils::EpilogueAllowed:
     return Config.computeFeasibleMaxVF(MaxTC, UserVF, UserIC, false,
                                        requiresScalarEpilogue(true));
-  case CM_EpilogueNotAllowedFoldTail:
+  case LoopVectorizationUtils::EpilogueNotAllowedFoldTail:
     [[fallthrough]];
-  case CM_EpilogueNotNeededFoldTail:
+  case LoopVectorizationUtils::EpilogueNotNeededFoldTail:
     LLVM_DEBUG(dbgs() << "LV: tail-folding hint/switch found.\n"
                       << "LV: Not allowing epilogue, creating tail-folded "
                       << "vector loop.\n");
     break;
-  case CM_EpilogueNotAllowedLowTripLoop:
+  case LoopVectorizationUtils::EpilogueNotAllowedLowTripLoop:
     // fallthrough as a special case of OptForSize
-  case CM_EpilogueNotAllowedOptSize:
-    if (EpilogueLoweringStatus == CM_EpilogueNotAllowedOptSize)
+  case LoopVectorizationUtils::EpilogueNotAllowedOptSize:
+    if (EpilogueLoweringStatus ==
+        LoopVectorizationUtils::EpilogueNotAllowedOptSize)
       LLVM_DEBUG(dbgs() << "LV: Not allowing epilogue due to -Os/-Oz.\n");
     else
       LLVM_DEBUG(dbgs() << "LV: Not allowing epilogue due to low trip "
@@ -2968,14 +2838,14 @@ LoopVectorizationCostModel::computeMaxVF(ElementCount UserVF, unsigned UserIC) {
       MaxPowerOf2RuntimeVF = std::nullopt; // Stick with tail-folding for now.
   }
 
-  auto NoScalarEpilogueNeeded = [this, &UserIC](unsigned MaxVF) {
+  ScalarEvolution *SE = PSE.getSE();
+  auto NoScalarEpilogueNeeded = [this, &UserIC, SE](unsigned MaxVF) {
     // Return false if the loop is neither a single-latch-exit loop nor an
     // early-exit loop as tail-folding is not supported in that case.
     if (TheLoop->getExitingBlock() != TheLoop->getLoopLatch() &&
         !Legal->hasUncountableEarlyExit())
       return false;
     unsigned MaxVFtimesIC = UserIC ? MaxVF * UserIC : MaxVF;
-    ScalarEvolution *SE = PSE.getSE();
     // Calling getSymbolicMaxBackedgeTakenCount enables support for loops
     // with uncountable exits. For countable loops, the symbolic maximum must
     // remain identical to the known back-edge taken count.
@@ -3009,7 +2879,8 @@ LoopVectorizationCostModel::computeMaxVF(ElementCount UserVF, unsigned UserIC) {
       // If we have a low-trip-count, and the fixed-width VF is known to divide
       // the trip count but the scalable factor does not, use the fixed-width
       // factor in preference to allow the generation of a non-predicated loop.
-      if (EpilogueLoweringStatus == CM_EpilogueNotAllowedLowTripLoop &&
+      if (EpilogueLoweringStatus ==
+              LoopVectorizationUtils::EpilogueNotAllowedLowTripLoop &&
           NoScalarEpilogueNeeded(MaxFactors.FixedVF.getFixedValue())) {
         LLVM_DEBUG(dbgs() << "LV: Picking a fixed-width so that no tail will "
                              "remain for any chosen VF.\n");
@@ -3018,8 +2889,9 @@ LoopVectorizationCostModel::computeMaxVF(ElementCount UserVF, unsigned UserIC) {
       }
     }
 
-    reportVectorizationFailure(
-        "The trip count is below the minial threshold value.",
+    LoopVectorizationUtils::reportVectorizationFailure(
+        Hints->vectorizeAnalysisPassName(),
+        "The trip count is below the minimal threshold value.",
         "loop trip count is too low, avoiding vectorization", "LowTripCount",
         ORE, TheLoop);
     return FixedScalableVFPair::getNone();
@@ -3050,26 +2922,30 @@ LoopVectorizationCostModel::computeMaxVF(ElementCount UserVF, unsigned UserIC) {
 
   // If there was a tail-folding hint/switch, but we can't fold the tail by
   // masking, fallback to a vectorization with an epilogue.
-  if (EpilogueLoweringStatus == CM_EpilogueNotNeededFoldTail) {
+  if (EpilogueLoweringStatus ==
+      LoopVectorizationUtils::EpilogueNotNeededFoldTail) {
     LLVM_DEBUG(dbgs() << "LV: Cannot fold tail by masking: vectorize with an "
                          "epilogue instead.\n");
-    EpilogueLoweringStatus = CM_EpilogueAllowed;
+    EpilogueLoweringStatus = LoopVectorizationUtils::EpilogueAllowed;
     return MaxFactors;
   }
 
-  if (EpilogueLoweringStatus == CM_EpilogueNotAllowedFoldTail) {
+  if (EpilogueLoweringStatus ==
+      LoopVectorizationUtils::EpilogueNotAllowedFoldTail) {
     LLVM_DEBUG(dbgs() << "LV: Can't fold tail by masking: don't vectorize\n");
     return FixedScalableVFPair::getNone();
   }
 
   if (TC.isZero()) {
-    reportVectorizationFailure(
+    LoopVectorizationUtils::reportVectorizationFailure(
+        Hints->vectorizeAnalysisPassName(),
         "unable to calculate the loop count due to complex control flow",
         "UnknownLoopCountComplexCFG", ORE, TheLoop);
     return FixedScalableVFPair::getNone();
   }
 
-  reportVectorizationFailure(
+  LoopVectorizationUtils::reportVectorizationFailure(
+      Hints->vectorizeAnalysisPassName(),
       "Cannot optimize for size and vectorize at the same time.",
       "cannot optimize for size and vectorize at the same time. "
       "Enable vectorization of this loop with '#pragma clang loop "
@@ -3274,8 +3150,9 @@ void LoopVectorizationPlanner::emitInvalidCostRemarks(
         OS << " call to " << Name;
       } else
         OS << " " << Instruction::getOpcodeName(Opcode);
-      reportVectorizationInfo(OutString, "InvalidCost", ORE, OrigLoop, nullptr,
-                              R->getDebugLoc());
+      LoopVectorizationUtils::reportVectorizationInfo(
+          Hints.vectorizeAnalysisPassName(), OutString, "InvalidCost", ORE,
+          OrigLoop, nullptr, R->getDebugLoc());
       Tail = Tail.drop_front(Subset.size());
       Subset = {};
     } else
@@ -5710,7 +5587,8 @@ LoopVectorizationPlanner::planInVPlanNativePath(ElementCount UserVF) {
     } else if (UserVF.isScalable() && !Config.supportsScalableVectors()) {
       LLVM_DEBUG(dbgs() << "LV: Not vectorizing. Scalable VF requested, but "
                         << "not supported by the target.\n");
-      reportVectorizationFailure(
+      LoopVectorizationUtils::reportVectorizationFailure(
+          Hints.vectorizeAnalysisPassName(),
           "Scalable vectorization requested but not supported by the target",
           "the scalable user-specified vectorization width for outer-loop "
           "vectorization cannot be used because the target does not support "
@@ -5746,7 +5624,24 @@ void LoopVectorizationPlanner::plan(ElementCount UserVF, unsigned UserIC) {
   CM.collectValuesToIgnore();
   Config.collectElementTypesForWidening(&CM.ValuesToIgnore);
 
-  FixedScalableVFPair MaxFactors = CM.computeMaxVF(UserVF, UserIC);
+  if (!Config.checkVectorizationPreconditions())
+    return;
+
+  ElementCount TC = getSmallConstantTripCount(PSE.getSE(), OrigLoop);
+  LLVM_DEBUG(dbgs() << "LV: Found trip count: " << TC << '\n');
+  unsigned MaxTC = PSE.getSmallConstantMaxTripCount();
+  if (!MaxTC && CM.isEpilogueAllowed())
+    MaxTC = getMaxTCFromNonZeroRange(PSE, OrigLoop);
+  if (TC != ElementCount::getFixed(MaxTC))
+    LLVM_DEBUG(dbgs() << "LV: Found maximum trip count: " << MaxTC << '\n');
+  if (TC.isScalar()) {
+    LoopVectorizationUtils::reportVectorizationFailure(
+        Hints.vectorizeAnalysisPassName(), "Single iteration (non) loop",
+        "loop trip count is one, irrelevant for vectorization",
+        "SingleIterationLoop", ORE, OrigLoop);
+    return;
+  }
+  FixedScalableVFPair MaxFactors = CM.computeMaxVF(UserVF, UserIC, TC, MaxTC);
   if (!MaxFactors) // Cases that should not to be vectorized nor interleaved.
     return;
 
@@ -5775,7 +5670,8 @@ void LoopVectorizationPlanner::plan(ElementCount UserVF, unsigned UserIC) {
       UserVF.isScalable() ? MaxFactors.ScalableVF : MaxFactors.FixedVF;
   if (UserVF) {
     if (!ElementCount::isKnownLE(UserVF, MaxUserVF)) {
-      reportVectorizationInfo(
+      LoopVectorizationUtils::reportVectorizationInfo(
+          Hints.vectorizeAnalysisPassName(),
           "UserVF ignored because it may be larger than the maximal safe VF",
           "InvalidUserVF", ORE, OrigLoop);
     } else {
@@ -5804,8 +5700,10 @@ void LoopVectorizationPlanner::plan(ElementCount UserVF, unsigned UserIC) {
         }
       }
       VPlans.clear();
-      reportVectorizationInfo("UserVF ignored because of invalid costs.",
-                              "InvalidCost", ORE, OrigLoop);
+      LoopVectorizationUtils::reportVectorizationInfo(
+          Hints.vectorizeAnalysisPassName(),
+          "UserVF ignored because of invalid costs.", "InvalidCost", ORE,
+          OrigLoop);
     }
   }
 
@@ -7403,7 +7301,7 @@ void LoopVectorizationPlanner::addMinimumIterationCheck(
 // for minimum code-size, 2) tail-folding compiler options, 3) loop
 // hints forcing tail-folding, and 4) a TTI hook that analyses whether the loop
 // is suitable for tail-folding.
-static EpilogueLowering
+static LoopVectorizationUtils::EpilogueLowering
 getEpilogueLowering(Function *F, Loop *L, LoopVectorizeHints &Hints,
                     bool OptForSize, TargetTransformInfo *TTI,
                     TargetLibraryInfo *TLI, LoopVectorizationLegality &LVL,
@@ -7412,34 +7310,34 @@ getEpilogueLowering(Function *F, Loop *L, LoopVectorizeHints &Hints,
   // don't look at hints or options, and don't request an epilogue.
   if (F->hasOptSize() ||
       (OptForSize && Hints.getForce() != LoopVectorizeHints::FK_Enabled))
-    return CM_EpilogueNotAllowedOptSize;
+    return LoopVectorizationUtils::EpilogueNotAllowedOptSize;
 
   // 2) If set, obey the directives
   if (TailFoldingPolicy.getNumOccurrences()) {
     switch (TailFoldingPolicy) {
     case TailFoldingPolicyTy::None:
-      return CM_EpilogueAllowed;
+      return LoopVectorizationUtils::EpilogueAllowed;
     case TailFoldingPolicyTy::PreferFoldTail:
-      return CM_EpilogueNotNeededFoldTail;
+      return LoopVectorizationUtils::EpilogueNotNeededFoldTail;
     case TailFoldingPolicyTy::MustFoldTail:
-      return CM_EpilogueNotAllowedFoldTail;
+      return LoopVectorizationUtils::EpilogueNotAllowedFoldTail;
     };
   }
 
   // 3) If set, obey the hints
   switch (Hints.getPredicate()) {
   case LoopVectorizeHints::FK_Enabled:
-    return CM_EpilogueNotNeededFoldTail;
+    return LoopVectorizationUtils::EpilogueNotNeededFoldTail;
   case LoopVectorizeHints::FK_Disabled:
-    return CM_EpilogueAllowed;
+    return LoopVectorizationUtils::EpilogueAllowed;
   };
 
   // 4) if the TTI hook indicates this is profitable, request tail-folding.
   TailFoldingInfo TFI(TLI, &LVL, IAI);
   if (TTI->preferTailFoldingOverEpilogue(&TFI))
-    return CM_EpilogueNotNeededFoldTail;
+    return LoopVectorizationUtils::EpilogueNotNeededFoldTail;
 
-  return CM_EpilogueAllowed;
+  return LoopVectorizationUtils::EpilogueAllowed;
 }
 
 // Process the loop in the VPlan-native vectorization path. This path builds
@@ -7462,7 +7360,7 @@ static bool processLoopInVPlanNativePath(
   Function *F = L->getHeader()->getParent();
   InterleavedAccessInfo IAI(PSE, L, DT, LI, LVL->getLAI());
 
-  EpilogueLowering SEL =
+  LoopVectorizationUtils::EpilogueLowering SEL =
       getEpilogueLowering(F, L, Hints, OptForSize, TTI, TLI, *LVL, &IAI);
 
   VFSelectionContext Config(*TTI, LVL, L, *F, PSE, DB, ORE, &Hints, OptForSize);
@@ -7502,7 +7400,7 @@ static bool processLoopInVPlanNativePath(
         hasBranchWeightMD(*L->getLoopLatch()->getTerminator());
     LVP.attachRuntimeChecks(BestPlan, Checks, HasBranchWeights);
 
-    reportVectorization(ORE, L, VF, 1);
+    LoopVectorizationUtils::reportVectorization(LV_NAME, ORE, L, VF.Width, 1);
 
     LVP.executePlan(VF.Width, /*UF=*/1, BestPlan, LB, DT);
   }
@@ -7588,12 +7486,12 @@ static InstructionCost calculateEarlyExitCost(VPCostContext &CostCtx,
 ///     extra work when exiting the loop early, such as calculating the final
 ///     exit values of variables used outside the loop.
 ///  3. The middle block.
-static bool isOutsideLoopWorkProfitable(GeneratedRTChecks &Checks,
-                                        VectorizationFactor &VF, Loop *L,
-                                        PredicatedScalarEvolution &PSE,
-                                        VPCostContext &CostCtx, VPlan &Plan,
-                                        EpilogueLowering SEL,
-                                        std::optional<unsigned> VScale) {
+static bool
+isOutsideLoopWorkProfitable(GeneratedRTChecks &Checks, VectorizationFactor &VF,
+                            Loop *L, PredicatedScalarEvolution &PSE,
+                            VPCostContext &CostCtx, VPlan &Plan,
+                            LoopVectorizationUtils::EpilogueLowering SEL,
+                            std::optional<unsigned> VScale) {
   InstructionCost RtC = Checks.getCost();
   if (!RtC.isValid())
     return false;
@@ -7673,7 +7571,7 @@ static bool isOutsideLoopWorkProfitable(GeneratedRTChecks &Checks,
   // is allowed, choose the next closest multiple of VF. This should partly
   // compensate for ignoring the epilogue cost.
   uint64_t MinTC = std::max(MinTC1, MinTC2);
-  if (SEL == CM_EpilogueAllowed)
+  if (SEL == LoopVectorizationUtils::EpilogueAllowed)
     MinTC = alignTo(MinTC, IntVF);
   VF.MinProfitableTripCount = ElementCount::getFixed(MinTC);
 
@@ -8182,9 +8080,11 @@ bool LoopVectorizePass::processLoop(Loop *L) {
 
   if (LVL.hasUncountableEarlyExit()) {
     if (!EnableEarlyExitVectorization) {
-      reportVectorizationFailure("Auto-vectorization of loops with uncountable "
-                                 "early exit is not enabled",
-                                 "UncountableEarlyExitLoopsDisabled", ORE, L);
+      LoopVectorizationUtils::reportVectorizationFailure(
+          Hints.vectorizeAnalysisPassName(),
+          "Auto-vectorization of loops with uncountable "
+          "early exit is not enabled",
+          "UncountableEarlyExitLoopsDisabled", ORE, L);
       return false;
     }
   }
@@ -8216,16 +8116,18 @@ bool LoopVectorizePass::processLoop(Loop *L) {
     BasicBlock *LoopLatch = L->getLoopLatch();
     if (IAI.requiresScalarEpilogue() ||
         any_of(LVL.getCountableExitingBlocks(), not_equal_to(LoopLatch))) {
-      reportVectorizationFailure("Auto-vectorization of early exit loops "
-                                 "requiring a scalar epilogue is unsupported",
-                                 "UncountableEarlyExitUnsupported", ORE, L);
+      LoopVectorizationUtils::reportVectorizationFailure(
+          Hints.vectorizeAnalysisPassName(),
+          "Auto-vectorization of early exit loops "
+          "requiring a scalar epilogue is unsupported",
+          "UncountableEarlyExitUnsupported", ORE, L);
       return false;
     }
   }
 
   // Check the function attributes and profiles to find out if this function
   // should be optimized for size.
-  EpilogueLowering SEL =
+  LoopVectorizationUtils::EpilogueLowering SEL =
       getEpilogueLowering(F, L, Hints, OptForSize, TTI, TLI, LVL, &IAI);
 
   // Check the loop for a trip count threshold: vectorize loops with a tiny trip
@@ -8242,19 +8144,20 @@ bool LoopVectorizePass::processLoop(Loop *L) {
       LLVM_DEBUG(dbgs() << "\n");
       // Tail-folded loops are efficient even when the loop
       // iteration count is low. However, setting the epilogue policy to
-      // `CM_EpilogueNotAllowedLowTripLoop` prevents vectorizing loops
-      // with runtime checks. It's more effective to let
+      // `LoopVectorizationUtils::EpilogueNotAllowedLowTripLoop` prevents
+      // vectorizing loops with runtime checks. It's more effective to let
       // `isOutsideLoopWorkProfitable` determine if vectorization is
       // beneficial for the loop.
-      if (SEL != CM_EpilogueNotNeededFoldTail)
-        SEL = CM_EpilogueNotAllowedLowTripLoop;
+      if (SEL != LoopVectorizationUtils::EpilogueNotNeededFoldTail)
+        SEL = LoopVectorizationUtils::EpilogueNotAllowedLowTripLoop;
     }
   }
 
   // Check the function attributes to see if implicit floats or vectors are
   // allowed.
   if (F->hasFnAttribute(Attribute::NoImplicitFloat)) {
-    reportVectorizationFailure(
+    LoopVectorizationUtils::reportVectorizationFailure(
+        Hints.vectorizeAnalysisPassName(),
         "Can't vectorize when the NoImplicitFloat attribute is used",
         "loop not vectorized due to NoImplicitFloat attribute",
         "NoImplicitFloat", ORE, L);
@@ -8268,10 +8171,10 @@ bool LoopVectorizePass::processLoop(Loop *L) {
   // additional fp-math flags can help.
   if (Hints.isPotentiallyUnsafe() &&
       TTI->isFPVectorizationPotentiallyUnsafe()) {
-    reportVectorizationFailure(
+    LoopVectorizationUtils::reportVectorizationFailure(
+        Hints.vectorizeAnalysisPassName(),
         "Potentially unsafe FP op prevents vectorization",
-        "loop not vectorized due to unsafe FP support.",
-        "UnsafeFP", ORE, L);
+        "loop not vectorized due to unsafe FP support.", "UnsafeFP", ORE, L);
     Hints.emitRemarkWithHints();
     return false;
   }
@@ -8479,7 +8382,7 @@ bool LoopVectorizePass::processLoop(Loop *L) {
     });
   } else {
     // Report the vectorization decision.
-    reportVectorization(ORE, L, VF, IC);
+    LoopVectorizationUtils::reportVectorization(LV_NAME, ORE, L, VF.Width, IC);
   }
   if (ORE->allowExtraAnalysis(LV_NAME))
     checkMixedPrecision(L, ORE);

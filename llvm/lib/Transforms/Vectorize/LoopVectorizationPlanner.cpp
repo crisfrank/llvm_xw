@@ -13,6 +13,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "LoopVectorizationPlanner.h"
+#include "LoopVectorizationUtils.h"
 #include "llvm/Analysis/LoopInfo.h"
 #include "llvm/Analysis/OptimizationRemarkEmitter.h"
 #include "llvm/Analysis/ScalarEvolution.h"
@@ -247,8 +248,10 @@ bool VFSelectionContext::isScalableVectorizationAllowed() {
     return false;
 
   if (Hints->isScalableVectorizationDisabled()) {
-    reportVectorizationInfo("Scalable vectorization is explicitly disabled",
-                            "ScalableVectorizationDisabled", ORE, TheLoop);
+    LoopVectorizationUtils::reportVectorizationInfo(
+        Hints->vectorizeAnalysisPassName(),
+        "Scalable vectorization is explicitly disabled",
+        "ScalableVectorizationDisabled", ORE, TheLoop);
     return false;
   }
 
@@ -267,7 +270,8 @@ bool VFSelectionContext::isScalableVectorizationAllowed() {
   if (!all_of(Legal->getReductionVars(), [&](const auto &Reduction) -> bool {
         return TTI.isLegalToVectorizeReduction(Reduction.second, MaxScalableVF);
       })) {
-    reportVectorizationInfo(
+    LoopVectorizationUtils::reportVectorizationInfo(
+        Hints->vectorizeAnalysisPassName(),
         "Scalable vectorization not supported for the reduction "
         "operations found in this loop.",
         "ScalableVFUnfeasible", ORE, TheLoop);
@@ -279,16 +283,20 @@ bool VFSelectionContext::isScalableVectorizationAllowed() {
   if (any_of(ElementTypesInLoop, [&](Type *Ty) {
         return !Ty->isVoidTy() && !TTI.isElementTypeLegalForScalableVector(Ty);
       })) {
-    reportVectorizationInfo("Scalable vectorization is not supported "
-                            "for all element types found in this loop.",
-                            "ScalableVFUnfeasible", ORE, TheLoop);
+    LoopVectorizationUtils::reportVectorizationInfo(
+        Hints->vectorizeAnalysisPassName(),
+        "Scalable vectorization is not supported "
+        "for all element types found in this loop.",
+        "ScalableVFUnfeasible", ORE, TheLoop);
     return false;
   }
 
   if (!Legal->isSafeForAnyVectorWidth() && !getMaxVScale(F, TTI)) {
-    reportVectorizationInfo("The target does not provide maximum vscale value "
-                            "for safe distance analysis.",
-                            "ScalableVFUnfeasible", ORE, TheLoop);
+    LoopVectorizationUtils::reportVectorizationInfo(
+        Hints->vectorizeAnalysisPassName(),
+        "The target does not provide maximum vscale value "
+        "for safe distance analysis.",
+        "ScalableVFUnfeasible", ORE, TheLoop);
     return false;
   }
 
@@ -311,7 +319,8 @@ VFSelectionContext::getMaxLegalScalableVF(unsigned MaxSafeElements) {
   MaxScalableVF = ElementCount::getScalable(MaxSafeElements / *MaxVScale);
 
   if (!MaxScalableVF)
-    reportVectorizationInfo(
+    LoopVectorizationUtils::reportVectorizationInfo(
+        Hints->vectorizeAnalysisPassName(),
         "Max legal vector width too small, scalable vectorization "
         "unfeasible.",
         "ScalableVFUnfeasible", ORE, TheLoop);
@@ -531,7 +540,8 @@ bool VFSelectionContext::runtimeChecksRequired() {
 
   Loop *L = const_cast<Loop *>(TheLoop);
   if (Legal->getRuntimePointerChecking()->Need) {
-    reportVectorizationFailure(
+    LoopVectorizationUtils::reportVectorizationFailure(
+        Hints->vectorizeAnalysisPassName(),
         "Runtime ptr check is required with -Os/-Oz",
         "runtime pointer checks needed. Enable vectorization of this "
         "loop with '#pragma clang loop vectorize(enable)' when "
@@ -541,7 +551,8 @@ bool VFSelectionContext::runtimeChecksRequired() {
   }
 
   if (!PSE.getPredicate().isAlwaysTrue()) {
-    reportVectorizationFailure(
+    LoopVectorizationUtils::reportVectorizationFailure(
+        Hints->vectorizeAnalysisPassName(),
         "Runtime SCEV check is required with -Os/-Oz",
         "runtime SCEV checks needed. Enable vectorization of this "
         "loop with '#pragma clang loop vectorize(enable)' when "
@@ -552,7 +563,8 @@ bool VFSelectionContext::runtimeChecksRequired() {
 
   // FIXME: Avoid specializing for stride==1 instead of bailing out.
   if (!Legal->getLAI()->getSymbolicStrides().empty()) {
-    reportVectorizationFailure(
+    LoopVectorizationUtils::reportVectorizationFailure(
+        Hints->vectorizeAnalysisPassName(),
         "Runtime stride check for small trip count",
         "runtime stride == 1 checks needed. Enable vectorization of "
         "this loop without such check by compiling with -Os/-Oz",
@@ -565,6 +577,38 @@ bool VFSelectionContext::runtimeChecksRequired() {
 
 void VFSelectionContext::computeMinimalBitwidths() {
   MinBWs = computeMinimumValueSizes(TheLoop->getBlocks(), *DB, &TTI);
+}
+
+bool VFSelectionContext::checkVectorizationPreconditions() {
+  if (Legal->getRuntimePointerChecking()->Need && TTI.hasBranchDivergence()) {
+    // TODO: It may be useful to do since it's still likely to be dynamically
+    // uniform if the target can skip.
+    LoopVectorizationUtils::reportVectorizationFailure(
+        Hints->vectorizeAnalysisPassName(),
+        "Not inserting runtime ptr check for divergent target",
+        "runtime pointer checks needed. Not enabled for divergent target",
+        "CantVersionLoopWithDivergentTarget", ORE, TheLoop);
+    return false;
+  }
+
+  // If BTC matches the widest induction type and is -1 then the trip count
+  // computation will wrap to 0 and the vector trip count will be 0. Do not try
+  // to vectorize.
+  ScalarEvolution *SE = PSE.getSE();
+  const SCEV *BTC = SE->getBackedgeTakenCount(TheLoop);
+  if (!isa<SCEVCouldNotCompute>(BTC) &&
+      (BTC->getType()->getScalarSizeInBits() >=
+       Legal->getWidestInductionType()->getScalarSizeInBits()) &&
+      SE->isKnownPredicate(CmpInst::ICMP_EQ, BTC,
+                           SE->getMinusOne(BTC->getType()))) {
+    LoopVectorizationUtils::reportVectorizationFailure(
+        Hints->vectorizeAnalysisPassName(), "Trip count computation wrapped",
+        "backedge-taken count is -1, loop trip count wrapped to 0",
+        "TripCountWrapped", ORE, TheLoop);
+    return false;
+  }
+
+  return true;
 }
 
 void VFSelectionContext::collectInLoopReductions() {
