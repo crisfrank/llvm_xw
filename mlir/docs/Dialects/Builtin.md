@@ -65,3 +65,12 @@ marked using one DistinctAttribute instance per alias group.
 ## Type Interfaces
 
 [include "Dialects/BuiltinTypeInterfaces.md"]
+
+## Token Type
+
+The builtin `token` type is an SSA value type that exists purely to encode
+a *static* def–use relationship between operations or regions. Tokens carry
+no runtime data and must not be value-forwarded.
+
+See the [Tokens design note](../Tokens.md) for the structural contract,
+ODS predicates (`AnyType` / `AnyTypeOrToken` / `Token`), and examples.
