@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -fexperimental-new-constant-interpreter -verify -std=c++20 %s
 // RUN: %clang_cc1 -verify -std=c++20 %s
 
-// expected-no-diagnostics
+
 
 static_assert(__builtin_nearbyint(1.1) == 1.0);
 static_assert(__builtin_nearbyint(1.9) == 2.0);
@@ -259,3 +259,9 @@ constexpr double test_modf_inf_iptr() {
   return iptr;
 }
 static_assert(__builtin_isinf(test_modf_inf_iptr()));
+
+
+namespace LRoundDiagnostic {
+  constexpr int i = __builtin_lround(1e30); // expected-error {{constexpr variable 'i' must be initialized by a constant expression}} \
+                                            // expected-note {{floating point arithmetic produces an infinity}}
+}

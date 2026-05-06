@@ -811,12 +811,13 @@ static bool interp__builtin_frexp(InterpState &S, CodePtr OpPC,
 
   APFloat F = frexp(Val.getAPFloat(), Exp, RM);
 
-  if (!Ptr.isDummy()) {
-    QualType ExpType = Call->getArg(1)->getType()->getPointeeType();
-    PrimType ExpT = *S.getContext().classify(ExpType);
-    assignIntegral(S, Ptr, ExpT, APSInt::get(Exp));
-    Ptr.initialize();
-  }
+  if (Ptr.isDummy())
+    return false;
+
+  QualType ExpType = Call->getArg(1)->getType()->getPointeeType();
+  PrimType ExpT = *S.getContext().classify(ExpType);
+  assignIntegral(S, Ptr, ExpT, APSInt::get(Exp));
+  Ptr.initialize();
 
   Floating Result = S.allocFloat(F.getSemantics());
   Result.copy(F);
@@ -834,10 +835,11 @@ static bool interp__builtin_modf(InterpState &S, CodePtr OpPC,
   APFloat Integral = F;
   Integral.roundToIntegral(APFloat::rmTowardZero);
 
-  if (!Ptr.isDummy()) {
-    Ptr.deref<Floating>().copy(Integral);
-    Ptr.initialize();
-  }
+  if (Ptr.isDummy())
+    return false;
+
+  Ptr.deref<Floating>().copy(Integral);
+  Ptr.initialize();
 
   if (F.isInfinity()) {
     Floating Fraction = S.allocFloat(F.getSemantics());
@@ -956,16 +958,17 @@ static bool interp__builtin_remquo(InterpState &S, CodePtr OpPC,
   else
     Q.roundToIntegral(APFloat::rmNearestTiesToEven);
 
-  if (!Ptr.isDummy()) {
-    QualType QuoType = Call->getArg(2)->getType()->getPointeeType();
-    APSInt QuoInt(S.getASTContext().getTypeSize(QuoType), false);
-    bool IsExact = false;
-    Q.convertToInteger(QuoInt, APFloat::rmTowardZero, &IsExact);
+  if (Ptr.isDummy())
+    return false;
 
-    PrimType QuoT = *S.getContext().classify(QuoType);
-    assignIntegral(S, Ptr, QuoT, QuoInt);
-    Ptr.initialize();
-  }
+  QualType QuoType = Call->getArg(2)->getType()->getPointeeType();
+  APSInt QuoInt(S.getASTContext().getTypeSize(QuoType), /*IsUnsigned=*/false);
+  bool IsExact = false;
+  Q.convertToInteger(QuoInt, APFloat::rmTowardZero, &IsExact);
+
+  PrimType QuoT = *S.getContext().classify(QuoType);
+  assignIntegral(S, Ptr, QuoT, QuoInt);
+  Ptr.initialize();
 
   APFloat R = LHS.getAPFloat();
   R.remainder(RHS.getAPFloat());
@@ -1019,11 +1022,9 @@ static bool interp__builtin_lrint(InterpState &S, CodePtr OpPC,
   APFloat::opStatus Status = F.convertToInteger(IntVal, RM, &IsExact);
 
   if (Status & APFloat::opInvalidOp) {
-    if (S.diagnosing()) {
-      auto Loc = S.Current->getSource(OpPC);
-      S.CCEDiag(Loc, diag::note_constexpr_float_arithmetic)
-          << (F.isNaN() ? 1 : 0);
-    }
+    auto Loc = S.Current->getSource(OpPC);
+    S.CCEDiag(Loc, diag::note_constexpr_float_arithmetic)
+        << F.isNaN();
   }
 
   pushInteger(S, IntVal, Call->getType());
