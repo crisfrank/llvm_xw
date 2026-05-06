@@ -735,6 +735,9 @@ VPRegionBlock *VPRegionBlock::clone() {
                                     getName(), NewEntry, NewExiting)
             : Plan.createReplicateRegion(NewEntry, NewExiting, getName());
 
+  if (getHeaderMask())
+    NewRegion->createHeaderMask();
+
   for (VPBlockBase *Block : vp_depth_first_shallow(NewEntry))
     Block->setParent(NewRegion);
   return NewRegion;
@@ -808,6 +811,10 @@ void VPRegionBlock::print(raw_ostream &O, const Twine &Indent,
     O << '\n';
     CanIV->print(O, SlotTracker);
     O << " = CANONICAL-IV\n";
+  }
+  if (auto *HdrMask = getHeaderMask(); HdrMask && HdrMask->getNumUsers() > 0) {
+    HdrMask->print(O, SlotTracker);
+    O << " = HEADER-MASK\n";
   }
   for (auto *BlockBase : vp_depth_first_shallow(Entry)) {
     O << '\n';
@@ -886,8 +893,9 @@ VPlan::~VPlan() {
         for (unsigned I = 0, E = R.getNumOperands(); I != E; I++)
           R.setOperand(I, &DummyValue);
       }
-    } else if (auto *CanIV = cast<VPRegionBlock>(VPB)->getCanonicalIV()) {
-      CanIV->replaceAllUsesWith(&DummyValue);
+    } else {
+      for (auto *RV : cast<VPRegionBlock>(VPB)->getRegionValues())
+        RV->replaceAllUsesWith(&DummyValue);
     }
 
     delete VPB;
@@ -1239,11 +1247,10 @@ VPlan *VPlan::duplicate() {
   // TripCount is cloned. In any case NewPlan->TripCount is updated below.
 
   if (auto *LoopRegion = getVectorLoopRegion()) {
-    auto *OldCanIV = LoopRegion->getCanonicalIV();
-    auto *NewCanIV = NewPlan->getVectorLoopRegion()->getCanonicalIV();
-    assert(OldCanIV && NewCanIV &&
-           "Loop regions of both plans must have canonical IVs.");
-    Old2NewVPValues[OldCanIV] = NewCanIV;
+    auto *NewLoopRegion = NewPlan->getVectorLoopRegion();
+    for (auto [Old, New] : zip_equal(LoopRegion->getRegionValues(),
+                                     NewLoopRegion->getRegionValues()))
+      Old2NewVPValues[Old] = New;
   }
 
   assert(none_of(Old2NewVPValues.keys(), IsaPred<VPSymbolicValue>) &&
@@ -1573,10 +1580,12 @@ void VPSlotTracker::assignNames(const VPlan &Plan) {
   ReversePostOrderTraversal<VPBlockDeepTraversalWrapper<const VPBlockBase *>>
       RPOT(VPBlockDeepTraversalWrapper<const VPBlockBase *>(Plan.getEntry()));
   for (const VPBlockBase *VPB : RPOT) {
-    if (auto *VPBB = dyn_cast<VPBasicBlock>(VPB))
+    if (auto *VPBB = dyn_cast<VPBasicBlock>(VPB)) {
       assignNames(VPBB);
-    else if (auto *CanIV = cast<VPRegionBlock>(VPB)->getCanonicalIV())
-      assignName(CanIV);
+    } else {
+      for (auto *RV : cast<VPRegionBlock>(VPB)->getRegionValues())
+        assignName(RV);
+    }
   }
 }
 
