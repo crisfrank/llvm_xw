@@ -33,6 +33,9 @@ private:
   /// Used to avoid redundant emission of parent chain .loc directives.
   DenseSet<const DILocation *> EmittedInlinedAtLocs;
 
+  /// Set of compile units that already emitted an invalid dialect warning.
+  DenseSet<const DICompileUnit *> WarnedDialectCUs;
+
 public:
   NVPTXDwarfDebug(AsmPrinter *A);
 
@@ -54,6 +57,8 @@ public:
       const GlobalVariable *GV = nullptr) const override;
 
 protected:
+  void finishTargetUnitAttributes(const DICompileUnit &DIUnit,
+                                  DwarfCompileUnit &NewCU) override;
   void initializeTargetDebugInfo(const MachineFunction &MF) override;
   void recordTargetSourceLine(const DebugLoc &DL, unsigned Flags) override;
   bool shouldAttachCompileUnitRanges() const override;

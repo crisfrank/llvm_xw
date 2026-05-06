@@ -17,6 +17,7 @@
 #include "llvm/CodeGen/MachineFunction.h"
 #include "llvm/CodeGen/MachineInstr.h"
 #include "llvm/IR/DebugInfoMetadata.h"
+#include "llvm/IR/DiagnosticInfo.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/GlobalVariable.h"
 #include "llvm/MC/MCAsmInfo.h"
@@ -27,6 +28,9 @@
 #include "llvm/Target/TargetMachine.h"
 
 using namespace llvm;
+
+static constexpr StringLiteral SimtDialect = "simt";
+static constexpr StringLiteral TileDialect = "tile";
 
 // Command line option to control inlined_at enhancement to lineinfo support.
 // Valid only when debuginfo emissionkind is DebugDirectivesOnly or
@@ -278,4 +282,21 @@ void NVPTXDwarfDebug::addTargetVariableAttributes(
 
   CU.addUInt(Die, dwarf::DW_AT_address_class, dwarf::DW_FORM_data1,
              TargetAddrSpace.value_or(DefaultAddrSpace));
+}
+
+void NVPTXDwarfDebug::finishTargetUnitAttributes(const DICompileUnit &DIUnit,
+                                                 DwarfCompileUnit &NewCU) {
+  StringRef Dialect = DIUnit.getSourceLanguage().getDialect();
+  if (!Dialect.empty()) {
+    if (Dialect != SimtDialect && Dialect != TileDialect &&
+        WarnedDialectCUs.insert(&DIUnit).second) {
+      DIUnit.getContext().diagnose(
+          DiagnosticInfoGeneric(Twine("unknown NVPTX language dialect '") +
+                                    Dialect + "' on DICompileUnit; expected '" +
+                                    SimtDialect + "' or '" + TileDialect + "'",
+                                DS_Warning));
+    }
+    NewCU.addString(NewCU.getUnitDie(), dwarf::DW_AT_LLVM_language_dialect,
+                    Dialect);
+  }
 }
