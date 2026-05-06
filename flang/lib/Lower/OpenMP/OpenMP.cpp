@@ -75,6 +75,20 @@ static void processHostEvalClauses(lower::AbstractConverter &converter,
                                    mlir::Location loc);
 
 namespace {
+static bool isReductionObjectExpression(const Object *object) {
+  if (!object || !object->ref())
+    return false;
+  const SomeExpr &expr = *object->ref();
+  return evaluate::IsArrayElement(expr);
+}
+
+static std::optional<const SomeExpr *>
+getReductionObjectExpr(const Object *object) {
+  if (!isReductionObjectExpression(object))
+    return std::nullopt;
+  return &object->ref().value();
+}
+
 /// Structure holding information that is needed to pass host-evaluated
 /// information to later lowering stages.
 class HostEvalInfo {
@@ -319,22 +333,52 @@ static void bindEntryBlockArgs(lower::AbstractConverter &converter,
           bindSingleMapLike(*sym, arg);
       };
 
-  auto bindPrivateLike = [&converter, &firOpBuilder](
+  llvm::SmallPtrSet<const semantics::Symbol *, 8> objectReductionSyms;
+  auto collectObjectReductionSyms =
+      [&objectReductionSyms](llvm::ArrayRef<const Object *> objs) {
+        for (const Object *obj : objs)
+          if (isReductionObjectExpression(obj))
+            objectReductionSyms.insert(&obj->sym()->GetUltimate());
+      };
+  collectObjectReductionSyms(args.inReduction.objs);
+  collectObjectReductionSyms(args.reduction.objs);
+  collectObjectReductionSyms(args.taskReduction.objs);
+
+  auto bindPrivateLike = [&converter, &firOpBuilder, &objectReductionSyms](
                              llvm::ArrayRef<const semantics::Symbol *> syms,
                              llvm::ArrayRef<mlir::Value> vars,
-                             llvm::ArrayRef<mlir::BlockArgument> args) {
+                             llvm::ArrayRef<mlir::BlockArgument> args,
+                             llvm::ArrayRef<const Object *> objs,
+                             bool skipObjectReductionSyms = false) {
+    assert((objs.empty() || objs.size() == syms.size()) &&
+           "invalid object list for private-like clause");
     llvm::SmallVector<const semantics::Symbol *> processedSyms;
-    for (auto *sym : syms) {
+    llvm::SmallVector<const Object *> processedObjs;
+    for (auto [idx, sym] : llvm::enumerate(syms)) {
+      const Object *obj = objs.empty() ? nullptr : objs[idx];
       if (const auto *commonDet =
               sym->detailsIf<semantics::CommonBlockDetails>()) {
-        llvm::transform(commonDet->objects(), std::back_inserter(processedSyms),
-                        [&](const auto &mem) { return &*mem; });
+        for (auto &mem : commonDet->objects()) {
+          processedSyms.push_back(&*mem);
+          processedObjs.push_back(obj);
+        }
       } else {
         processedSyms.push_back(sym);
+        processedObjs.push_back(obj);
       }
     }
 
-    for (auto [sym, var, arg] : llvm::zip_equal(processedSyms, vars, args))
+    assert(processedSyms.size() == processedObjs.size());
+    for (auto [sym, var, arg, obj] :
+         llvm::zip_equal(processedSyms, vars, args, processedObjs)) {
+      bool skipBind =
+          isReductionObjectExpression(obj) ||
+          (obj && sym->Rank() > 0 && !fir::unwrapUntilSeqType(arg.getType())) ||
+          (skipObjectReductionSyms &&
+           objectReductionSyms.contains(&sym->GetUltimate()));
+      if (skipBind)
+        continue;
+
       converter.bindSymbol(
           *sym,
           hlfir::translateToExtendedValue(
@@ -342,6 +386,7 @@ static void bindEntryBlockArgs(lower::AbstractConverter &converter,
               /*contiguousHint=*/
               evaluate::IsSimplyContiguous(*sym, converter.getFoldingContext()))
               .first);
+    }
   };
 
   // Process in clause name alphabetical order to match block arguments order.
@@ -349,13 +394,14 @@ static void bindEntryBlockArgs(lower::AbstractConverter &converter,
   // corresponding region, except for very specific cases handled separately.
   bindMapLike(args.hasDeviceAddr.syms, op.getHasDeviceAddrBlockArgs());
   bindPrivateLike(args.inReduction.syms, args.inReduction.vars,
-                  op.getInReductionBlockArgs());
+                  op.getInReductionBlockArgs(), args.inReduction.objs);
   bindMapLike(args.map.syms, op.getMapBlockArgs());
-  bindPrivateLike(args.priv.syms, args.priv.vars, op.getPrivateBlockArgs());
+  bindPrivateLike(args.priv.syms, args.priv.vars, op.getPrivateBlockArgs(),
+                  args.priv.objs, /*skipObjectReductionSyms=*/true);
   bindPrivateLike(args.reduction.syms, args.reduction.vars,
-                  op.getReductionBlockArgs());
+                  op.getReductionBlockArgs(), args.reduction.objs);
   bindPrivateLike(args.taskReduction.syms, args.taskReduction.vars,
-                  op.getTaskReductionBlockArgs());
+                  op.getTaskReductionBlockArgs(), args.taskReduction.objs);
   bindMapLike(args.useDeviceAddr.syms, op.getUseDeviceAddrBlockArgs());
   bindMapLike(args.useDevicePtr.syms, op.getUseDevicePtrBlockArgs());
 }
@@ -866,6 +912,7 @@ getDeclareTargetFunctionDevice(
 /// \param [in]        args - symbols of induction variables.
 /// \param [in] wrapperArgs - list of parent loop wrappers and their associated
 ///                           entry block arguments.
+
 static void genLoopVars(
     mlir::Operation *op, lower::AbstractConverter &converter,
     mlir::Location &loc, llvm::ArrayRef<const semantics::Symbol *> args,
@@ -1170,6 +1217,36 @@ struct OpWithBodyGenInfo {
   bool privatize = true;
 };
 
+static mlir::Value getReductionOverrideValue(fir::FirOpBuilder &builder,
+                                             mlir::Location loc,
+                                             const Object *object,
+                                             mlir::BlockArgument arg) {
+  if (hlfir::isFortranEntityWithAttributes(arg))
+    return arg;
+
+  fir::FortranVariableFlagsAttr attributes;
+  llvm::SmallVector<mlir::Value> typeParams;
+  auto declareOp = hlfir::DeclareOp::create(
+      builder, loc, arg, "omp.reduction.element", nullptr, typeParams, nullptr,
+      nullptr, 0, attributes);
+  return declareOp.getBase();
+}
+
+static void
+addReductionObjectOverrides(fir::FirOpBuilder &builder, mlir::Location loc,
+                            lower::ExprToValueMap &overrides,
+                            const EntryBlockArgsEntry &entry,
+                            llvm::ArrayRef<mlir::BlockArgument> blockArgs) {
+  if (entry.objs.empty())
+    return;
+
+  assert(entry.objs.size() == blockArgs.size() &&
+         "reduction object list must match block arguments");
+  for (auto [object, arg] : llvm::zip_equal(entry.objs, blockArgs))
+    if (std::optional<const SomeExpr *> expr = getReductionObjectExpr(object))
+      overrides[*expr] = getReductionOverrideValue(builder, loc, object, arg);
+}
+
 /// Create the body (block) for an OpenMP Operation.
 ///
 /// \param [in]   op  - the operation the body belongs to.
@@ -1249,6 +1326,27 @@ static void createBodyOfOp(mlir::Operation &op, const OpWithBodyGenInfo &info,
   }
 
   if (!info.genSkeletonOnly) {
+    lower::ExprToValueMap local;
+    if (auto *old = info.converter.getExprOverrides())
+      local.insert(old->begin(), old->end());
+    if (info.blockArgs) {
+      if (auto ompBlockArgOp =
+              mlir::dyn_cast<mlir::omp::BlockArgOpenMPOpInterface>(op)) {
+        addReductionObjectOverrides(firOpBuilder, info.loc, local,
+                                    info.blockArgs->inReduction,
+                                    ompBlockArgOp.getInReductionBlockArgs());
+        addReductionObjectOverrides(firOpBuilder, info.loc, local,
+                                    info.blockArgs->reduction,
+                                    ompBlockArgOp.getReductionBlockArgs());
+        addReductionObjectOverrides(firOpBuilder, info.loc, local,
+                                    info.blockArgs->taskReduction,
+                                    ompBlockArgOp.getTaskReductionBlockArgs());
+      }
+    }
+
+    auto *old = info.converter.getExprOverrides();
+    info.converter.overrideExprValues(local.empty() ? old : &local);
+
     if (ConstructQueue::const_iterator next = std::next(item);
         next != queue.end()) {
       genOMPDispatch(info.converter, info.symTable, info.semaCtx, info.eval,
@@ -1264,6 +1362,8 @@ static void createBodyOfOp(mlir::Operation &op, const OpWithBodyGenInfo &info,
       genNestedEvaluations(info.converter, info.eval);
       temp->erase();
     }
+
+    info.converter.overrideExprValues(old);
   }
 
   // Get or create a unique exiting block from the given region, or
@@ -1595,15 +1695,18 @@ genLoopNestClauses(lower::AbstractConverter &converter,
   cp.processTileSizes(eval, clauseOps);
 }
 
-static void genLoopClauses(
-    lower::AbstractConverter &converter, semantics::SemanticsContext &semaCtx,
-    const List<Clause> &clauses, mlir::Location loc,
-    mlir::omp::LoopOperands &clauseOps,
-    llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms) {
+static void
+genLoopClauses(lower::AbstractConverter &converter,
+               semantics::SemanticsContext &semaCtx,
+               const List<Clause> &clauses, mlir::Location loc,
+               mlir::omp::LoopOperands &clauseOps,
+               llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms,
+               llvm::SmallVectorImpl<const Object *> &reductionObjs,
+               lower::SymMap &symTable) {
   ClauseProcessor cp(converter, semaCtx, clauses);
   cp.processBind(clauseOps);
   cp.processOrder(clauseOps);
-  cp.processReduction(loc, clauseOps, reductionSyms);
+  cp.processReduction(loc, clauseOps, reductionSyms, reductionObjs, symTable);
   cp.processTODO<clause::Lastprivate>(loc, llvm::omp::Directive::OMPD_loop);
 }
 
@@ -1629,7 +1732,9 @@ static void genParallelClauses(
     lower::AbstractConverter &converter, semantics::SemanticsContext &semaCtx,
     lower::StatementContext &stmtCtx, const List<Clause> &clauses,
     mlir::Location loc, mlir::omp::ParallelOperands &clauseOps,
-    llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms) {
+    llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms,
+    llvm::SmallVectorImpl<const Object *> &reductionObjs,
+    lower::SymMap &symTable) {
   ClauseProcessor cp(converter, semaCtx, clauses);
   cp.processAllocate(clauseOps);
   cp.processIf(llvm::omp::Directive::OMPD_parallel, clauseOps);
@@ -1639,7 +1744,7 @@ static void genParallelClauses(
     cp.processNumThreads(stmtCtx, clauseOps);
 
   cp.processProcBind(clauseOps);
-  cp.processReduction(loc, clauseOps, reductionSyms);
+  cp.processReduction(loc, clauseOps, reductionSyms, reductionObjs, symTable);
 }
 
 static void genScanClauses(lower::AbstractConverter &converter,
@@ -1655,11 +1760,13 @@ static void genSectionsClauses(
     lower::AbstractConverter &converter, semantics::SemanticsContext &semaCtx,
     const List<Clause> &clauses, mlir::Location loc,
     mlir::omp::SectionsOperands &clauseOps,
-    llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms) {
+    llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms,
+    llvm::SmallVectorImpl<const Object *> &reductionObjs,
+    lower::SymMap &symTable) {
   ClauseProcessor cp(converter, semaCtx, clauses);
   cp.processAllocate(clauseOps);
   cp.processNowait(clauseOps);
-  cp.processReduction(loc, clauseOps, reductionSyms);
+  cp.processReduction(loc, clauseOps, reductionSyms, reductionObjs, symTable);
   // TODO Support delayed privatization.
 }
 
@@ -1668,14 +1775,15 @@ static void genSimdClauses(
     const List<Clause> &clauses, mlir::Location loc,
     mlir::omp::SimdOperands &clauseOps,
     llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms,
-    llvm::DenseMap<const semantics::Symbol *, mlir::Value> *reductionVarCache =
-        nullptr) {
+    llvm::SmallVectorImpl<const Object *> &reductionObjs,
+    lower::SymMap &symTable, ReductionValueCache *reductionVarCache = nullptr) {
   ClauseProcessor cp(converter, semaCtx, clauses);
   cp.processAligned(clauseOps);
   cp.processIf(llvm::omp::Directive::OMPD_simd, clauseOps);
   cp.processNontemporal(clauseOps);
   cp.processOrder(clauseOps);
-  cp.processReduction(loc, clauseOps, reductionSyms, reductionVarCache);
+  cp.processReduction(loc, clauseOps, reductionSyms, reductionObjs, symTable,
+                      reductionVarCache);
   cp.processSafelen(clauseOps);
   cp.processSimdlen(clauseOps);
   cp.processLinear(clauseOps);
@@ -1751,15 +1859,17 @@ genSimdImplicitLinear(lower::AbstractConverter &converter,
   }
 }
 
-static void genScopeClauses(
-    lower::AbstractConverter &converter, semantics::SemanticsContext &semaCtx,
-    const List<Clause> &clauses, mlir::Location loc,
-    mlir::omp::ScopeOperands &clauseOps,
-    llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms) {
+static void
+genScopeClauses(lower::AbstractConverter &converter,
+                semantics::SemanticsContext &semaCtx,
+                const List<Clause> &clauses, mlir::Location loc,
+                lower::SymMap &symTable, mlir::omp::ScopeOperands &clauseOps,
+                llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms,
+                llvm::SmallVectorImpl<const Object *> &reductionObjs) {
   ClauseProcessor cp(converter, semaCtx, clauses);
   cp.processAllocate(clauseOps);
   cp.processNowait(clauseOps);
-  cp.processReduction(loc, clauseOps, reductionSyms);
+  cp.processReduction(loc, clauseOps, reductionSyms, reductionObjs, symTable);
 }
 
 static void genSingleClauses(lower::AbstractConverter &converter,
@@ -1859,14 +1969,17 @@ static void genTaskClauses(
     lower::SymMap &symTable, lower::StatementContext &stmtCtx,
     const List<Clause> &clauses, mlir::Location loc,
     mlir::omp::TaskOperands &clauseOps,
-    llvm::SmallVectorImpl<const semantics::Symbol *> &inReductionSyms) {
+    llvm::SmallVectorImpl<const semantics::Symbol *> &inReductionSyms,
+    llvm::SmallVectorImpl<const Object *> &inReductionObjs,
+    ReductionValueCache *reductionVarCache = nullptr) {
   ClauseProcessor cp(converter, semaCtx, clauses);
   cp.processAffinity(clauseOps);
   cp.processAllocate(clauseOps);
   cp.processDepend(symTable, stmtCtx, clauseOps);
   cp.processFinal(stmtCtx, clauseOps);
   cp.processIf(llvm::omp::Directive::OMPD_task, clauseOps);
-  cp.processInReduction(loc, clauseOps, inReductionSyms);
+  cp.processInReduction(loc, clauseOps, inReductionSyms, inReductionObjs,
+                        symTable, reductionVarCache);
   cp.processMergeable(clauseOps);
   cp.processPriority(stmtCtx, clauseOps);
   cp.processUntied(clauseOps);
@@ -1877,10 +1990,13 @@ static void genTaskgroupClauses(
     lower::AbstractConverter &converter, semantics::SemanticsContext &semaCtx,
     const List<Clause> &clauses, mlir::Location loc,
     mlir::omp::TaskgroupOperands &clauseOps,
-    llvm::SmallVectorImpl<const semantics::Symbol *> &taskReductionSyms) {
+    llvm::SmallVectorImpl<const semantics::Symbol *> &taskReductionSyms,
+    llvm::SmallVectorImpl<const Object *> &taskReductionObjs,
+    lower::SymMap &symTable) {
   ClauseProcessor cp(converter, semaCtx, clauses);
   cp.processAllocate(clauseOps);
-  cp.processTaskReduction(loc, clauseOps, taskReductionSyms);
+  cp.processTaskReduction(loc, clauseOps, taskReductionSyms, taskReductionObjs,
+                          symTable);
 }
 
 static void genTaskloopClauses(
@@ -1888,19 +2004,23 @@ static void genTaskloopClauses(
     lower::StatementContext &stmtCtx, const List<Clause> &clauses,
     mlir::Location loc, mlir::omp::TaskloopContextOperands &clauseOps,
     llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms,
-    llvm::SmallVectorImpl<const semantics::Symbol *> &inReductionSyms) {
+    llvm::SmallVectorImpl<const Object *> &reductionObjs,
+    llvm::SmallVectorImpl<const semantics::Symbol *> &inReductionSyms,
+    llvm::SmallVectorImpl<const Object *> &inReductionObjs,
+    lower::SymMap &symTable) {
 
   ClauseProcessor cp(converter, semaCtx, clauses);
   cp.processAllocate(clauseOps);
   cp.processFinal(stmtCtx, clauseOps);
   cp.processGrainsize(stmtCtx, clauseOps);
   cp.processIf(llvm::omp::Directive::OMPD_taskloop, clauseOps);
-  cp.processInReduction(loc, clauseOps, inReductionSyms);
+  cp.processInReduction(loc, clauseOps, inReductionSyms, inReductionObjs,
+                        symTable);
   cp.processMergeable(clauseOps);
   cp.processNogroup(clauseOps);
   cp.processNumTasks(stmtCtx, clauseOps);
   cp.processPriority(stmtCtx, clauseOps);
-  cp.processReduction(loc, clauseOps, reductionSyms);
+  cp.processReduction(loc, clauseOps, reductionSyms, reductionObjs, symTable);
   cp.processUntied(clauseOps);
 }
 
@@ -1922,11 +2042,14 @@ static void genWorkshareClauses(lower::AbstractConverter &converter,
   cp.processNowait(clauseOps);
 }
 
-static void genTeamsClauses(
-    lower::AbstractConverter &converter, semantics::SemanticsContext &semaCtx,
-    lower::StatementContext &stmtCtx, const List<Clause> &clauses,
-    mlir::Location loc, mlir::omp::TeamsOperands &clauseOps,
-    llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms) {
+static void
+genTeamsClauses(lower::AbstractConverter &converter,
+                semantics::SemanticsContext &semaCtx,
+                lower::StatementContext &stmtCtx, const List<Clause> &clauses,
+                mlir::Location loc, mlir::omp::TeamsOperands &clauseOps,
+                llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms,
+                llvm::SmallVectorImpl<const Object *> &reductionObjs,
+                lower::SymMap &symTable) {
   ClauseProcessor cp(converter, semaCtx, clauses);
   cp.processAllocate(clauseOps);
   cp.processIf(llvm::omp::Directive::OMPD_teams, clauseOps);
@@ -1937,7 +2060,7 @@ static void genTeamsClauses(
     cp.processThreadLimit(stmtCtx, clauseOps);
   }
 
-  cp.processReduction(loc, clauseOps, reductionSyms);
+  cp.processReduction(loc, clauseOps, reductionSyms, reductionObjs, symTable);
   // TODO Support delayed privatization.
 }
 
@@ -1946,14 +2069,15 @@ static void genWsloopClauses(
     lower::StatementContext &stmtCtx, const List<Clause> &clauses,
     mlir::Location loc, mlir::omp::WsloopOperands &clauseOps,
     llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSyms,
-    llvm::DenseMap<const semantics::Symbol *, mlir::Value> *reductionVarCache =
-        nullptr) {
+    llvm::SmallVectorImpl<const Object *> &reductionObjs,
+    lower::SymMap &symTable, ReductionValueCache *reductionVarCache = nullptr) {
   ClauseProcessor cp(converter, semaCtx, clauses);
   cp.processAllocate(clauseOps);
   cp.processNowait(clauseOps);
   cp.processOrder(clauseOps);
   cp.processOrdered(clauseOps);
-  cp.processReduction(loc, clauseOps, reductionSyms, reductionVarCache);
+  cp.processReduction(loc, clauseOps, reductionSyms, reductionObjs, symTable,
+                      reductionVarCache);
   cp.processSchedule(stmtCtx, clauseOps);
   cp.processLinear(clauseOps);
 }
@@ -2074,21 +2198,40 @@ static mlir::omp::LoopNestOp genLoopNestOp(
         std::pair<mlir::omp::BlockArgOpenMPOpInterface, const EntryBlockArgs &>>
         wrapperArgs,
     llvm::omp::Directive directive, DataSharingProcessor &dsp) {
+  const lower::ExprToValueMap *oldOverrides = converter.getExprOverrides();
+  lower::ExprToValueMap loopNestOverrides;
   auto ivCallback = [&](mlir::Operation *op) {
     genLoopVars(op, converter, loc, iv, wrapperArgs);
+    if (oldOverrides)
+      loopNestOverrides.insert(oldOverrides->begin(), oldOverrides->end());
+    for (auto [argGeneratingOp, blockArgs] : wrapperArgs) {
+      addReductionObjectOverrides(converter.getFirOpBuilder(), loc,
+                                  loopNestOverrides, blockArgs.inReduction,
+                                  argGeneratingOp.getInReductionBlockArgs());
+      addReductionObjectOverrides(converter.getFirOpBuilder(), loc,
+                                  loopNestOverrides, blockArgs.reduction,
+                                  argGeneratingOp.getReductionBlockArgs());
+      addReductionObjectOverrides(converter.getFirOpBuilder(), loc,
+                                  loopNestOverrides, blockArgs.taskReduction,
+                                  argGeneratingOp.getTaskReductionBlockArgs());
+    }
+    converter.overrideExprValues(
+        loopNestOverrides.empty() ? oldOverrides : &loopNestOverrides);
     return llvm::SmallVector<const semantics::Symbol *>(iv);
   };
 
   uint64_t nestValue = getCollapseValue(item->clauses);
   nestValue = nestValue < iv.size() ? iv.size() : nestValue;
   auto *nestedEval = getCollapsedLoopEval(eval, nestValue);
-  return genOpWithBody<mlir::omp::LoopNestOp>(
+  auto loopNestOp = genOpWithBody<mlir::omp::LoopNestOp>(
       OpWithBodyGenInfo(converter, symTable, semaCtx, loc, *nestedEval,
                         directive)
           .setClauses(&item->clauses)
           .setDataSharingProcessor(&dsp)
           .setGenRegionEntryCb(ivCallback),
       queue, item, clauseOps);
+  converter.overrideExprValues(oldOverrides);
+  return loopNestOp;
 }
 
 static mlir::omp::LoopOp
@@ -2098,8 +2241,9 @@ genLoopOp(lower::AbstractConverter &converter, lower::SymMap &symTable,
           ConstructQueue::const_iterator item) {
   mlir::omp::LoopOperands loopClauseOps;
   llvm::SmallVector<const semantics::Symbol *> loopReductionSyms;
+  llvm::SmallVector<const Object *> loopReductionObjs;
   genLoopClauses(converter, semaCtx, item->clauses, loc, loopClauseOps,
-                 loopReductionSyms);
+                 loopReductionSyms, loopReductionObjs, symTable);
 
   DataSharingProcessor dsp(converter, semaCtx, item->clauses, eval,
                            /*shouldCollectPreDeterminedSymbols=*/true,
@@ -2116,6 +2260,7 @@ genLoopOp(lower::AbstractConverter &converter, lower::SymMap &symTable,
   loopArgs.priv.vars = loopClauseOps.privateVars;
   loopArgs.reduction.syms = loopReductionSyms;
   loopArgs.reduction.vars = loopClauseOps.reductionVars;
+  loopArgs.reduction.objs = loopReductionObjs;
 
   auto loopOp =
       genWrapperOp<mlir::omp::LoopOp>(converter, loc, loopClauseOps, loopArgs);
@@ -2561,8 +2706,9 @@ genSectionsOp(lower::AbstractConverter &converter, lower::SymMap &symTable,
       std::get<std::list<parser::OpenMPConstruct>>(sectionsConstruct->t);
   mlir::omp::SectionsOperands clauseOps;
   llvm::SmallVector<const semantics::Symbol *> reductionSyms;
+  llvm::SmallVector<const Object *> reductionObjs;
   genSectionsClauses(converter, semaCtx, item->clauses, loc, clauseOps,
-                     reductionSyms);
+                     reductionSyms, reductionObjs, symTable);
 
   auto &builder = converter.getFirOpBuilder();
 
@@ -2601,6 +2747,7 @@ genSectionsOp(lower::AbstractConverter &converter, lower::SymMap &symTable,
   // TODO: Add private syms and vars.
   args.reduction.syms = reductionSyms;
   args.reduction.vars = clauseOps.reductionVars;
+  args.reduction.objs = reductionObjs;
 
   genEntryBlock(builder, args, sectionsOp.getRegion());
   mlir::Operation *terminator =
@@ -2683,8 +2830,9 @@ genScopeOp(lower::AbstractConverter &converter, lower::SymMap &symTable,
   lower::SymMapScope scope(symTable);
   mlir::omp::ScopeOperands clauseOps;
   llvm::SmallVector<const semantics::Symbol *> reductionSyms;
-  genScopeClauses(converter, semaCtx, item->clauses, loc, clauseOps,
-                  reductionSyms);
+  llvm::SmallVector<const Object *> reductionObjs;
+  genScopeClauses(converter, semaCtx, item->clauses, loc, symTable, clauseOps,
+                  reductionSyms, reductionObjs);
 
   std::optional<DataSharingProcessor> dsp;
   if (enableDelayedPrivatization) {
@@ -2700,6 +2848,7 @@ genScopeOp(lower::AbstractConverter &converter, lower::SymMap &symTable,
   args.priv.vars = clauseOps.privateVars;
   args.reduction.syms = reductionSyms;
   args.reduction.vars = clauseOps.reductionVars;
+  args.reduction.objs = reductionObjs;
 
   return genOpWithBody<mlir::omp::ScopeOp>(
       OpWithBodyGenInfo(converter, symTable, semaCtx, loc, eval,
@@ -3094,8 +3243,9 @@ genTaskOp(lower::AbstractConverter &converter, lower::SymMap &symTable,
           ConstructQueue::const_iterator item) {
   mlir::omp::TaskOperands clauseOps;
   llvm::SmallVector<const semantics::Symbol *> inReductionSyms;
+  llvm::SmallVector<const Object *> inReductionObjs;
   genTaskClauses(converter, semaCtx, symTable, stmtCtx, item->clauses, loc,
-                 clauseOps, inReductionSyms);
+                 clauseOps, inReductionSyms, inReductionObjs);
 
   if (!enableDelayedPrivatization)
     return genOpWithBody<mlir::omp::TaskOp>(
@@ -3114,6 +3264,7 @@ genTaskOp(lower::AbstractConverter &converter, lower::SymMap &symTable,
   taskArgs.priv.vars = clauseOps.privateVars;
   taskArgs.inReduction.syms = inReductionSyms;
   taskArgs.inReduction.vars = clauseOps.inReductionVars;
+  taskArgs.inReduction.objs = inReductionObjs;
 
   return genOpWithBody<mlir::omp::TaskOp>(
       OpWithBodyGenInfo(converter, symTable, semaCtx, loc, eval,
@@ -3132,12 +3283,14 @@ genTaskgroupOp(lower::AbstractConverter &converter, lower::SymMap &symTable,
                ConstructQueue::const_iterator item) {
   mlir::omp::TaskgroupOperands clauseOps;
   llvm::SmallVector<const semantics::Symbol *> taskReductionSyms;
+  llvm::SmallVector<const Object *> taskReductionObjs;
   genTaskgroupClauses(converter, semaCtx, item->clauses, loc, clauseOps,
-                      taskReductionSyms);
+                      taskReductionSyms, taskReductionObjs, symTable);
 
   EntryBlockArgs taskgroupArgs;
   taskgroupArgs.taskReduction.syms = taskReductionSyms;
   taskgroupArgs.taskReduction.vars = clauseOps.taskReductionVars;
+  taskgroupArgs.taskReduction.objs = taskReductionObjs;
 
   return genOpWithBody<mlir::omp::TaskgroupOp>(
       OpWithBodyGenInfo(converter, symTable, semaCtx, loc, eval,
@@ -3193,13 +3346,15 @@ genTeamsOp(lower::AbstractConverter &converter, lower::SymMap &symTable,
   lower::SymMapScope scope(symTable);
   mlir::omp::TeamsOperands clauseOps;
   llvm::SmallVector<const semantics::Symbol *> reductionSyms;
+  llvm::SmallVector<const Object *> reductionObjs;
   genTeamsClauses(converter, semaCtx, stmtCtx, item->clauses, loc, clauseOps,
-                  reductionSyms);
+                  reductionSyms, reductionObjs, symTable);
 
   EntryBlockArgs args;
   // TODO: Add private syms and vars.
   args.reduction.syms = reductionSyms;
   args.reduction.vars = clauseOps.reductionVars;
+  args.reduction.objs = reductionObjs;
   return genOpWithBody<mlir::omp::TeamsOp>(
       OpWithBodyGenInfo(converter, symTable, semaCtx, loc, eval,
                         llvm::omp::Directive::OMPD_teams)
@@ -3262,8 +3417,10 @@ static mlir::omp::WsloopOp genStandaloneDo(
     const ConstructQueue &queue, ConstructQueue::const_iterator item) {
   mlir::omp::WsloopOperands wsloopClauseOps;
   llvm::SmallVector<const semantics::Symbol *> wsloopReductionSyms;
+  llvm::SmallVector<const Object *> wsloopReductionObjs;
   genWsloopClauses(converter, semaCtx, stmtCtx, item->clauses, loc,
-                   wsloopClauseOps, wsloopReductionSyms);
+                   wsloopClauseOps, wsloopReductionSyms, wsloopReductionObjs,
+                   symTable);
 
   DataSharingProcessor dsp(converter, semaCtx, item->clauses, eval,
                            /*shouldCollectPreDeterminedSymbols=*/true,
@@ -3280,6 +3437,7 @@ static mlir::omp::WsloopOp genStandaloneDo(
   wsloopArgs.priv.vars = wsloopClauseOps.privateVars;
   wsloopArgs.reduction.syms = wsloopReductionSyms;
   wsloopArgs.reduction.vars = wsloopClauseOps.reductionVars;
+  wsloopArgs.reduction.objs = wsloopReductionObjs;
   auto wsloopOp = genWrapperOp<mlir::omp::WsloopOp>(
       converter, loc, wsloopClauseOps, wsloopArgs);
 
@@ -3297,8 +3455,10 @@ static mlir::omp::ParallelOp genStandaloneParallel(
   lower::SymMapScope scope(symTable);
   mlir::omp::ParallelOperands parallelClauseOps;
   llvm::SmallVector<const semantics::Symbol *> parallelReductionSyms;
+  llvm::SmallVector<const Object *> parallelReductionObjs;
   genParallelClauses(converter, semaCtx, stmtCtx, item->clauses, loc,
-                     parallelClauseOps, parallelReductionSyms);
+                     parallelClauseOps, parallelReductionSyms,
+                     parallelReductionObjs, symTable);
 
   std::optional<DataSharingProcessor> dsp;
   if (enableDelayedPrivatization) {
@@ -3314,6 +3474,7 @@ static mlir::omp::ParallelOp genStandaloneParallel(
   parallelArgs.priv.vars = parallelClauseOps.privateVars;
   parallelArgs.reduction.syms = parallelReductionSyms;
   parallelArgs.reduction.vars = parallelClauseOps.reductionVars;
+  parallelArgs.reduction.objs = parallelReductionObjs;
   return genParallelOp(converter, symTable, semaCtx, eval, loc, queue, item,
                        parallelClauseOps, parallelArgs,
                        enableDelayedPrivatization ? &dsp.value() : nullptr);
@@ -3327,8 +3488,9 @@ genStandaloneSimd(lower::AbstractConverter &converter, lower::SymMap &symTable,
                   ConstructQueue::const_iterator item) {
   mlir::omp::SimdOperands simdClauseOps;
   llvm::SmallVector<const semantics::Symbol *> simdReductionSyms;
+  llvm::SmallVector<const Object *> simdReductionObjs;
   genSimdClauses(converter, semaCtx, item->clauses, loc, simdClauseOps,
-                 simdReductionSyms);
+                 simdReductionSyms, simdReductionObjs, symTable);
 
   DataSharingProcessor dsp(converter, semaCtx, item->clauses, eval,
                            /*shouldCollectPreDeterminedSymbols=*/true,
@@ -3347,6 +3509,7 @@ genStandaloneSimd(lower::AbstractConverter &converter, lower::SymMap &symTable,
   simdArgs.priv.vars = simdClauseOps.privateVars;
   simdArgs.reduction.syms = simdReductionSyms;
   simdArgs.reduction.vars = simdClauseOps.reductionVars;
+  simdArgs.reduction.objs = simdReductionObjs;
   auto simdOp =
       genWrapperOp<mlir::omp::SimdOp>(converter, loc, simdClauseOps, simdArgs);
   genLoopNestOp(converter, symTable, semaCtx, eval, loc, queue, item,
@@ -3362,10 +3525,13 @@ static mlir::omp::TaskloopContextOp genStandaloneTaskloop(
     const ConstructQueue &queue, ConstructQueue::const_iterator item) {
   mlir::omp::TaskloopContextOperands taskloopClauseOps;
   llvm::SmallVector<const semantics::Symbol *> reductionSyms;
+  llvm::SmallVector<const Object *> reductionObjs;
   llvm::SmallVector<const semantics::Symbol *> inReductionSyms;
+  llvm::SmallVector<const Object *> inReductionObjs;
 
   genTaskloopClauses(converter, semaCtx, stmtCtx, item->clauses, loc,
-                     taskloopClauseOps, reductionSyms, inReductionSyms);
+                     taskloopClauseOps, reductionSyms, reductionObjs,
+                     inReductionSyms, inReductionObjs, symTable);
   DataSharingProcessor dsp(converter, semaCtx, item->clauses, eval,
                            /*shouldCollectPreDeterminedSymbols=*/true,
                            enableDelayedPrivatization, symTable);
@@ -3381,8 +3547,10 @@ static mlir::omp::TaskloopContextOp genStandaloneTaskloop(
   taskloopArgs.priv.vars = taskloopClauseOps.privateVars;
   taskloopArgs.reduction.syms = reductionSyms;
   taskloopArgs.reduction.vars = taskloopClauseOps.reductionVars;
+  taskloopArgs.reduction.objs = reductionObjs;
   taskloopArgs.inReduction.syms = inReductionSyms;
   taskloopArgs.inReduction.vars = taskloopClauseOps.inReductionVars;
+  taskloopArgs.inReduction.objs = inReductionObjs;
 
   fir::FirOpBuilder &firOpBuilder = converter.getFirOpBuilder();
   auto taskLoopContextOp = mlir::omp::TaskloopContextOp::create(
@@ -3423,8 +3591,10 @@ static mlir::omp::DistributeOp genCompositeDistributeParallelDo(
   // Create parent omp.parallel first.
   mlir::omp::ParallelOperands parallelClauseOps;
   llvm::SmallVector<const semantics::Symbol *> parallelReductionSyms;
+  llvm::SmallVector<const Object *> parallelReductionObjs;
   genParallelClauses(converter, semaCtx, stmtCtx, parallelItem->clauses, loc,
-                     parallelClauseOps, parallelReductionSyms);
+                     parallelClauseOps, parallelReductionSyms,
+                     parallelReductionObjs, symTable);
 
   DataSharingProcessor dsp(converter, semaCtx, doItem->clauses, eval,
                            /*shouldCollectPreDeterminedSymbols=*/true,
@@ -3436,6 +3606,7 @@ static mlir::omp::DistributeOp genCompositeDistributeParallelDo(
   parallelArgs.priv.vars = parallelClauseOps.privateVars;
   parallelArgs.reduction.syms = parallelReductionSyms;
   parallelArgs.reduction.vars = parallelClauseOps.reductionVars;
+  parallelArgs.reduction.objs = parallelReductionObjs;
   genParallelOp(converter, symTable, semaCtx, eval, loc, queue, parallelItem,
                 parallelClauseOps, parallelArgs, &dsp, /*isComposite=*/true);
 
@@ -3446,8 +3617,10 @@ static mlir::omp::DistributeOp genCompositeDistributeParallelDo(
 
   mlir::omp::WsloopOperands wsloopClauseOps;
   llvm::SmallVector<const semantics::Symbol *> wsloopReductionSyms;
+  llvm::SmallVector<const Object *> wsloopReductionObjs;
   genWsloopClauses(converter, semaCtx, stmtCtx, doItem->clauses, loc,
-                   wsloopClauseOps, wsloopReductionSyms);
+                   wsloopClauseOps, wsloopReductionSyms, wsloopReductionObjs,
+                   symTable);
 
   mlir::omp::LoopNestOperands loopNestClauseOps;
   llvm::SmallVector<const semantics::Symbol *> iv;
@@ -3465,6 +3638,7 @@ static mlir::omp::DistributeOp genCompositeDistributeParallelDo(
   // TODO: Add private syms and vars.
   wsloopArgs.reduction.syms = wsloopReductionSyms;
   wsloopArgs.reduction.vars = wsloopClauseOps.reductionVars;
+  wsloopArgs.reduction.objs = wsloopReductionObjs;
   auto wsloopOp = genWrapperOp<mlir::omp::WsloopOp>(
       converter, loc, wsloopClauseOps, wsloopArgs);
   wsloopOp.setComposite(/*val=*/true);
@@ -3490,8 +3664,10 @@ static mlir::omp::DistributeOp genCompositeDistributeParallelDoSimd(
   // Create parent omp.parallel first.
   mlir::omp::ParallelOperands parallelClauseOps;
   llvm::SmallVector<const semantics::Symbol *> parallelReductionSyms;
+  llvm::SmallVector<const Object *> parallelReductionObjs;
   genParallelClauses(converter, semaCtx, stmtCtx, parallelItem->clauses, loc,
-                     parallelClauseOps, parallelReductionSyms);
+                     parallelClauseOps, parallelReductionSyms,
+                     parallelReductionObjs, symTable);
 
   DataSharingProcessor parallelItemDSP(
       converter, semaCtx, parallelItem->clauses, eval,
@@ -3504,6 +3680,7 @@ static mlir::omp::DistributeOp genCompositeDistributeParallelDoSimd(
   parallelArgs.priv.vars = parallelClauseOps.privateVars;
   parallelArgs.reduction.syms = parallelReductionSyms;
   parallelArgs.reduction.vars = parallelClauseOps.reductionVars;
+  parallelArgs.reduction.objs = parallelReductionObjs;
   genParallelOp(converter, symTable, semaCtx, eval, loc, queue, parallelItem,
                 parallelClauseOps, parallelArgs, &parallelItemDSP,
                 /*isComposite=*/true);
@@ -3511,7 +3688,7 @@ static mlir::omp::DistributeOp genCompositeDistributeParallelDoSimd(
   // Clause processing.
   // Use a shared cache so that both wsloop and simd produce the same SSA
   // values for array/box reduction variables. See genCompositeDoSimd.
-  llvm::DenseMap<const semantics::Symbol *, mlir::Value> reductionVarCache;
+  ReductionValueCache reductionVarCache;
 
   mlir::omp::DistributeOperands distributeClauseOps;
   genDistributeClauses(converter, semaCtx, stmtCtx, distributeItem->clauses,
@@ -3519,13 +3696,17 @@ static mlir::omp::DistributeOp genCompositeDistributeParallelDoSimd(
 
   mlir::omp::WsloopOperands wsloopClauseOps;
   llvm::SmallVector<const semantics::Symbol *> wsloopReductionSyms;
+  llvm::SmallVector<const Object *> wsloopReductionObjs;
   genWsloopClauses(converter, semaCtx, stmtCtx, doItem->clauses, loc,
-                   wsloopClauseOps, wsloopReductionSyms, &reductionVarCache);
+                   wsloopClauseOps, wsloopReductionSyms, wsloopReductionObjs,
+                   symTable, &reductionVarCache);
 
   mlir::omp::SimdOperands simdClauseOps;
   llvm::SmallVector<const semantics::Symbol *> simdReductionSyms;
+  llvm::SmallVector<const Object *> simdReductionObjs;
   genSimdClauses(converter, semaCtx, simdItem->clauses, loc, simdClauseOps,
-                 simdReductionSyms, &reductionVarCache);
+                 simdReductionSyms, simdReductionObjs, symTable,
+                 &reductionVarCache);
 
   DataSharingProcessor simdItemDSP(converter, semaCtx, simdItem->clauses, eval,
                                    /*shouldCollectPreDeterminedSymbols=*/true,
@@ -3550,6 +3731,7 @@ static mlir::omp::DistributeOp genCompositeDistributeParallelDoSimd(
   // TODO: Add private syms and vars.
   wsloopArgs.reduction.syms = wsloopReductionSyms;
   wsloopArgs.reduction.vars = wsloopClauseOps.reductionVars;
+  wsloopArgs.reduction.objs = wsloopReductionObjs;
   auto wsloopOp = genWrapperOp<mlir::omp::WsloopOp>(
       converter, loc, wsloopClauseOps, wsloopArgs);
   wsloopOp.setComposite(/*val=*/true);
@@ -3559,6 +3741,7 @@ static mlir::omp::DistributeOp genCompositeDistributeParallelDoSimd(
   simdArgs.priv.vars = simdClauseOps.privateVars;
   simdArgs.reduction.syms = simdReductionSyms;
   simdArgs.reduction.vars = simdClauseOps.reductionVars;
+  simdArgs.reduction.objs = simdReductionObjs;
   auto simdOp =
       genWrapperOp<mlir::omp::SimdOp>(converter, loc, simdClauseOps, simdArgs);
   simdOp.setComposite(/*val=*/true);
@@ -3589,8 +3772,9 @@ static mlir::omp::DistributeOp genCompositeDistributeSimd(
 
   mlir::omp::SimdOperands simdClauseOps;
   llvm::SmallVector<const semantics::Symbol *> simdReductionSyms;
+  llvm::SmallVector<const Object *> simdReductionObjs;
   genSimdClauses(converter, semaCtx, simdItem->clauses, loc, simdClauseOps,
-                 simdReductionSyms);
+                 simdReductionSyms, simdReductionObjs, symTable);
 
   DataSharingProcessor distributeItemDSP(
       converter, semaCtx, distributeItem->clauses, eval,
@@ -3625,6 +3809,7 @@ static mlir::omp::DistributeOp genCompositeDistributeSimd(
   simdArgs.priv.vars = simdClauseOps.privateVars;
   simdArgs.reduction.syms = simdReductionSyms;
   simdArgs.reduction.vars = simdClauseOps.reductionVars;
+  simdArgs.reduction.objs = simdReductionObjs;
   auto simdOp =
       genWrapperOp<mlir::omp::SimdOp>(converter, loc, simdClauseOps, simdArgs);
   simdOp.setComposite(/*val=*/true);
@@ -3650,17 +3835,21 @@ static mlir::omp::WsloopOp genCompositeDoSimd(
   // values for array/box reduction variables, enabling genLoopVars()'s
   // IRMapping to correctly chain the inner wrapper's operands to the outer
   // wrapper's block arguments.
-  llvm::DenseMap<const semantics::Symbol *, mlir::Value> reductionVarCache;
+  ReductionValueCache reductionVarCache;
 
   mlir::omp::WsloopOperands wsloopClauseOps;
   llvm::SmallVector<const semantics::Symbol *> wsloopReductionSyms;
+  llvm::SmallVector<const Object *> wsloopReductionObjs;
   genWsloopClauses(converter, semaCtx, stmtCtx, doItem->clauses, loc,
-                   wsloopClauseOps, wsloopReductionSyms, &reductionVarCache);
+                   wsloopClauseOps, wsloopReductionSyms, wsloopReductionObjs,
+                   symTable, &reductionVarCache);
 
   mlir::omp::SimdOperands simdClauseOps;
   llvm::SmallVector<const semantics::Symbol *> simdReductionSyms;
+  llvm::SmallVector<const Object *> simdReductionObjs;
   genSimdClauses(converter, semaCtx, simdItem->clauses, loc, simdClauseOps,
-                 simdReductionSyms, &reductionVarCache);
+                 simdReductionSyms, simdReductionObjs, symTable,
+                 &reductionVarCache);
 
   DataSharingProcessor wsloopItemDSP(
       converter, semaCtx, doItem->clauses, eval,
@@ -3688,6 +3877,7 @@ static mlir::omp::WsloopOp genCompositeDoSimd(
   wsloopArgs.priv.vars = wsloopClauseOps.privateVars;
   wsloopArgs.reduction.syms = wsloopReductionSyms;
   wsloopArgs.reduction.vars = wsloopClauseOps.reductionVars;
+  wsloopArgs.reduction.objs = wsloopReductionObjs;
   auto wsloopOp = genWrapperOp<mlir::omp::WsloopOp>(
       converter, loc, wsloopClauseOps, wsloopArgs);
   wsloopOp.setComposite(/*val=*/true);
@@ -3697,6 +3887,7 @@ static mlir::omp::WsloopOp genCompositeDoSimd(
   simdArgs.priv.vars = simdClauseOps.privateVars;
   simdArgs.reduction.syms = simdReductionSyms;
   simdArgs.reduction.vars = simdClauseOps.reductionVars;
+  simdArgs.reduction.objs = simdReductionObjs;
   auto simdOp =
       genWrapperOp<mlir::omp::SimdOp>(converter, loc, simdClauseOps, simdArgs);
   simdOp.setComposite(/*val=*/true);

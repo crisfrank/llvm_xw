@@ -13,6 +13,7 @@
 #ifndef FORTRAN_LOWER_REDUCTIONPROCESSOR_H
 #define FORTRAN_LOWER_REDUCTIONPROCESSOR_H
 
+#include "flang/Lower/AbstractConverter.h"
 #include "flang/Lower/OpenMP/Clauses.h"
 #include "flang/Optimizer/Builder/FIRBuilder.h"
 #include "flang/Optimizer/Dialect/FIRType.h"
@@ -37,6 +38,11 @@ class AbstractConverter;
 namespace Fortran {
 namespace lower {
 namespace omp {
+
+struct ReductionValueCache {
+  llvm::DenseMap<const semantics::Symbol *, mlir::Value> symbolCache;
+  lower::ExprToValueMap exprCache;
+};
 
 class ReductionProcessor {
 public:
@@ -145,11 +151,11 @@ public:
   /// Creates a reduction declaration and associates it with an OpenMP block
   /// directive.
   /// \param [in,out] reductionVarCache - optional cache mapping reduction
-  ///   symbols to their SSA values. When provided, array/box reduction
-  ///   variables that have already been allocated will be reused instead of
-  ///   creating new allocas. This ensures that nested composite wrappers
-  ///   (e.g. wsloop and simd in DO SIMD) share the same SSA values, allowing
-  ///   the genLoopVars() mapper to correctly remap inner wrapper operands.
+  ///   objects to their SSA values. Scalar array elements are keyed by
+  ///   expression, while whole-symbol reductions are keyed by symbol. This
+  ///   ensures that nested composite wrappers (e.g. wsloop and simd in DO SIMD)
+  ///   share the same SSA values without conflating distinct element
+  ///   expressions of the same base symbol.
   template <typename OpType, typename RedOperatorListTy>
   static bool processReductionArguments(
       mlir::Location currentLocation, lower::AbstractConverter &converter,
@@ -158,8 +164,8 @@ public:
       llvm::SmallVectorImpl<bool> &reduceVarByRef,
       llvm::SmallVectorImpl<mlir::Attribute> &reductionDeclSymbols,
       const llvm::SmallVectorImpl<const semantics::Symbol *> &reductionSymbols,
-      llvm::DenseMap<const semantics::Symbol *, mlir::Value>
-          *reductionVarCache = nullptr);
+      const llvm::SmallVectorImpl<const Object *> &reductionObjs,
+      lower::SymMap &symMap, ReductionValueCache *reductionVarCache = nullptr);
 };
 
 template <typename FloatOp, typename IntegerOp>

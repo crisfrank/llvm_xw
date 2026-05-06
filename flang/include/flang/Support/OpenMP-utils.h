@@ -9,6 +9,7 @@
 #ifndef FORTRAN_SUPPORT_OPENMP_UTILS_H_
 #define FORTRAN_SUPPORT_OPENMP_UTILS_H_
 
+#include "flang/Lower/OpenMP/Clauses.h"
 #include "flang/Semantics/symbol.h"
 
 #include "mlir/IR/Builders.h"
@@ -22,12 +23,14 @@ namespace Fortran::common::openmp {
 struct EntryBlockArgsEntry {
   llvm::ArrayRef<const Fortran::semantics::Symbol *> syms;
   llvm::ArrayRef<mlir::Value> vars;
+  llvm::ArrayRef<const Fortran::lower::omp::Object *> objs;
 
   bool isValid() const {
     // This check allows specifying a smaller number of symbols than values
     // because in some case cases a single symbol generates multiple block
     // arguments.
-    return syms.size() <= vars.size();
+    return syms.size() <= vars.size() &&
+        (objs.empty() || objs.size() == syms.size());
   }
 };
 
