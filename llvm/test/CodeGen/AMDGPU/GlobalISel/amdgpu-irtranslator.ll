@@ -20,3 +20,62 @@ define void @addi32(i32 %arg1, i32 %arg2) {
   store i32 %res, ptr addrspace(1) poison
   ret void
 }
+
+; Bitcast from b64 (as produced e.g. by load/store vectorization) to a flat ptr
+; must become G_INTTOPTR, not G_BITCAST.
+define void @bitcast_b64_to_p1(ptr addrspace(4) %kernarg_pack) {
+  ; CHECK-LABEL: name: bitcast_b64_to_p1
+  ; CHECK: bb.1 (%ir-block.0):
+  ; CHECK-NEXT:   liveins: $vgpr0, $vgpr1
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   [[COPY:%[0-9]+]]:_(s32) = COPY $vgpr0
+  ; CHECK-NEXT:   [[COPY1:%[0-9]+]]:_(s32) = COPY $vgpr1
+  ; CHECK-NEXT:   [[MV:%[0-9]+]]:_(p4) = G_MERGE_VALUES [[COPY]](s32), [[COPY1]](s32)
+  ; CHECK-NEXT:   [[C:%[0-9]+]]:_(s32) = G_CONSTANT i32 0
+  ; CHECK-NEXT:   [[C1:%[0-9]+]]:_(s64) = G_CONSTANT i64 0
+  ; CHECK-NEXT:   [[LOAD:%[0-9]+]]:_(<3 x s64>) = G_LOAD [[MV]](p4) :: (load (<3 x s64>) from %ir.kernarg_pack, align 8, addrspace 4)
+  ; CHECK-NEXT:   [[EVEC:%[0-9]+]]:_(s64) = G_EXTRACT_VECTOR_ELT [[LOAD]](<3 x s64>), [[C]](s32)
+  ; CHECK-NEXT:   [[INTTOPTR:%[0-9]+]]:_(p1) = G_INTTOPTR [[EVEC]](s64)
+  ; CHECK-NEXT:   G_STORE [[C1]](s64), [[INTTOPTR]](p1) :: (store (s64) into %ir.ptr, addrspace 1)
+  ; CHECK-NEXT:   SI_RETURN
+  %pack = load <3 x b64>, ptr addrspace(4) %kernarg_pack, align 8
+  %bits = extractelement <3 x b64> %pack, i32 0
+  %ptr = bitcast b64 %bits to ptr addrspace(1)
+  store i64 0, ptr addrspace(1) %ptr
+  ret void
+}
+
+; Pointer to byte: IRTranslator::translateBitCast uses G_PTRTOINT.
+define void @bitcast_p1_to_b64(ptr addrspace(1) %p) {
+  ; CHECK-LABEL: name: bitcast_p1_to_b64
+  ; CHECK: bb.1 (%ir-block.0):
+  ; CHECK-NEXT:   liveins: $vgpr0, $vgpr1
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   [[COPY:%[0-9]+]]:_(s32) = COPY $vgpr0
+  ; CHECK-NEXT:   [[COPY1:%[0-9]+]]:_(s32) = COPY $vgpr1
+  ; CHECK-NEXT:   [[MV:%[0-9]+]]:_(p1) = G_MERGE_VALUES [[COPY]](s32), [[COPY1]](s32)
+  ; CHECK-NEXT:   [[DEF:%[0-9]+]]:_(p0) = G_IMPLICIT_DEF
+  ; CHECK-NEXT:   [[PTRTOINT:%[0-9]+]]:_(s64) = G_PTRTOINT [[MV]](p1)
+  ; CHECK-NEXT:   G_STORE [[PTRTOINT]](s64), [[DEF]](p0) :: (store (s64) into `ptr poison`)
+  ; CHECK-NEXT:   SI_RETURN
+  %b = bitcast ptr addrspace(1) %p to b64
+  store b64 %b, ptr poison
+  ret void
+}
+
+; Non-pointer to non-pointer (different LLTs): must lower to G_BITCAST, not
+; G_INTTOPTR/G_PTRTOINT.
+define void @bitcast_v2i16_to_i32(<2 x i16> %v) {
+  ; CHECK-LABEL: name: bitcast_v2i16_to_i32
+  ; CHECK: bb.1 (%ir-block.0):
+  ; CHECK-NEXT:   liveins: $vgpr0
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   [[COPY:%[0-9]+]]:_(<2 x s16>) = COPY $vgpr0
+  ; CHECK-NEXT:   [[DEF:%[0-9]+]]:_(p1) = G_IMPLICIT_DEF
+  ; CHECK-NEXT:   [[BITCAST:%[0-9]+]]:_(s32) = G_BITCAST [[COPY]](<2 x s16>)
+  ; CHECK-NEXT:   G_STORE [[BITCAST]](s32), [[DEF]](p1) :: (store (s32) into `ptr addrspace(1) poison`, addrspace 1)
+  ; CHECK-NEXT:   SI_RETURN
+  %i = bitcast <2 x i16> %v to i32
+  store i32 %i, ptr addrspace(1) poison
+  ret void
+}
