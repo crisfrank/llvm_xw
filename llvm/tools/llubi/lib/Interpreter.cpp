@@ -165,7 +165,7 @@ class InstExecutor : public InstVisitor<InstExecutor, void>,
   }
 
   APFloat handleDenormal(APFloat Val, DenormalMode::DenormalModeKind Mode,
-                         bool IsInput = false) {
+                         bool IsInput) {
     if (!Val.isDenormal())
       return Val;
     if (IsInput) {
@@ -394,6 +394,30 @@ class InstExecutor : public InstVisitor<InstExecutor, void>,
                        });
   }
 
+  AnyValue visitBitwiseFPUnOpWithResult(
+      Type *RetTy, const FastMathFlags &FMF, const AnyValue &Operand,
+      function_ref<APFloat(const APFloat &)> ScalarFn) {
+    return computeUnOp(
+        RetTy, Operand, [&](const AnyValue &OperandInner) -> AnyValue {
+          if (OperandInner.isPoison())
+            return AnyValue::poison();
+
+          // We don't flush denormals here since the only
+          // floating-point unary operation is llvm.fabs. And llvm.fabs is
+          // specified as a bitwise operation which only flips
+          // the sign bit of the input.
+
+          AnyValue ValidatedOperand =
+              handleFMFFlags(OperandInner, FMF, /*IsInput=*/true);
+          if (ValidatedOperand.isPoison())
+            return ValidatedOperand;
+
+          APFloat Result = ScalarFn(ValidatedOperand.asFloat());
+
+          return handleFMFFlags(Result, FMF, /*IsInput=*/false);
+        });
+  }
+
   AnyValue computeBinOp(
       Type *Ty, const AnyValue &LHS, const AnyValue &RHS,
       function_ref<AnyValue(const AnyValue &, const AnyValue &)> ScalarFn) {
@@ -429,41 +453,10 @@ class InstExecutor : public InstVisitor<InstExecutor, void>,
   void visitFPBinOp(
       Instruction &I,
       function_ref<APFloat(const APFloat &, const APFloat &)> ScalarFn) {
-    FastMathFlags FMF = cast<FPMathOperator>(I).getFastMathFlags();
-    DenormalMode DenormMode = getCurrentDenormalMode(I);
-
-    if (!Ctx.isDefaultFPEnv())
-      reportImmediateUB() << "Non-constrained floating-point operation assumes "
-                             "default floating-point environment";
-
-    visitBinOp(I, [&](const AnyValue &LHS, const AnyValue &RHS) -> AnyValue {
-      if (LHS.isPoison() || RHS.isPoison())
-        return AnyValue::poison();
-
-      AnyValue ValidatedLHS = handleFMFFlags(LHS, FMF, /*IsInput=*/true);
-      AnyValue ValidatedRHS = handleFMFFlags(RHS, FMF, /*IsInput=*/true);
-      if (ValidatedLHS.isPoison())
-        return ValidatedLHS;
-      if (ValidatedRHS.isPoison())
-        return ValidatedRHS;
-
-      // Flush input denormals
-      APFloat FLHS = handleDenormal(ValidatedLHS.asFloat(), DenormMode.Input);
-      APFloat FRHS = handleDenormal(ValidatedRHS.asFloat(), DenormMode.Input);
-
-      APFloat RawResult = ScalarFn(FLHS, FRHS);
-
-      // Flush output denormals and handle fast-math flags.
-      AnyValue FResult = handleFMFFlags(
-          handleDenormal(RawResult, DenormMode.Output, /*IsInput=*/true), FMF,
-          /*IsInput=*/false);
-
-      if (FResult.isPoison())
-        return FResult;
-
-      APFloat Result = FResult.asFloat();
-      return applyNaNPropagation(Result, {&FLHS, &FRHS});
-    });
+    setResult(I, visitFPBinOpWithResult(
+                     I.getType(), cast<FPMathOperator>(I).getFastMathFlags(),
+                     getValue(I.getOperand(0)), getValue(I.getOperand(1)),
+                     ScalarFn));
   }
 
   AnyValue visitIntBinOpWithResult(
@@ -508,6 +501,53 @@ class InstExecutor : public InstVisitor<InstExecutor, void>,
     }
     return std::vector{AnyValue(std::move(ResVec)),
                        AnyValue(std::move(OverflowVec))};
+  }
+
+  AnyValue visitFPBinOpWithResult(
+      Type *RetTy, const FastMathFlags &FMF, const AnyValue &LHS,
+      const AnyValue &RHS,
+      function_ref<APFloat(const APFloat &, const APFloat &)> ScalarFn) {
+    DenormalMode DenormMode = getCurrentDenormalMode(RetTy);
+
+    if (!Ctx.isDefaultFPEnv())
+      reportImmediateUB() << "Non-constrained floating-point operation assumes "
+                             "default floating-point environment";
+
+    return computeBinOp(
+        RetTy, LHS, RHS,
+        [&](const AnyValue &LHSInner, const AnyValue &RHSInner) -> AnyValue {
+          if (LHSInner.isPoison() || RHSInner.isPoison())
+            return AnyValue::poison();
+
+          AnyValue ValidatedLHS =
+              handleFMFFlags(LHSInner, FMF, /*IsInput=*/true);
+          AnyValue ValidatedRHS =
+              handleFMFFlags(RHSInner, FMF, /*IsInput=*/true);
+          if (ValidatedLHS.isPoison())
+            return ValidatedLHS;
+          if (ValidatedRHS.isPoison())
+            return ValidatedRHS;
+
+          // Flush input denormals
+          APFloat FLHS = handleDenormal(ValidatedLHS.asFloat(),
+                                        DenormMode.Input, /*IsInput=*/true);
+          APFloat FRHS = handleDenormal(ValidatedRHS.asFloat(),
+                                        DenormMode.Input, /*IsInput=*/true);
+
+          APFloat RawResult = ScalarFn(FLHS, FRHS);
+
+          // Flush output denormals and handle fast-math flags.
+          AnyValue FResult = handleFMFFlags(
+              handleDenormal(RawResult, DenormMode.Output, /*IsInput=*/false),
+              FMF,
+              /*IsInput=*/false);
+
+          if (FResult.isPoison())
+            return FResult;
+
+          APFloat Result = FResult.asFloat();
+          return applyNaNPropagation(Result, {&FLHS, &FRHS});
+        });
   }
 
   AnyValue
@@ -566,6 +606,61 @@ class InstExecutor : public InstVisitor<InstExecutor, void>,
             return AnyValue::poison();
           return ScalarFn(Op1Inner.asInteger(), Op2Inner.asInteger(),
                           Op3Inner.asInteger());
+        });
+  }
+
+  AnyValue visitFPTriOpWithResult(
+      Type *RetTy, const FastMathFlags &FMF, const AnyValue &Op1,
+      const AnyValue &Op2, const AnyValue &Op3,
+      function_ref<APFloat(const APFloat &, const APFloat &, const APFloat &)>
+          ScalarFn) {
+    DenormalMode DenormMode = getCurrentDenormalMode(RetTy);
+
+    if (!Ctx.isDefaultFPEnv())
+      reportImmediateUB() << "Non-constrained floating-point operation assumes "
+                             "default floating-point environment";
+
+    return computeTriOp(
+        RetTy, Op1, Op2, Op3,
+        [&](const AnyValue &Op1Inner, const AnyValue &Op2Inner,
+            const AnyValue &Op3Inner) -> AnyValue {
+          if (Op1Inner.isPoison() || Op2Inner.isPoison() || Op3Inner.isPoison())
+            return AnyValue::poison();
+
+          AnyValue ValidatedOp1 =
+              handleFMFFlags(Op1Inner, FMF, /*IsInput=*/true);
+          AnyValue ValidatedOp2 =
+              handleFMFFlags(Op2Inner, FMF, /*IsInput=*/true);
+          AnyValue ValidatedOp3 =
+              handleFMFFlags(Op3Inner, FMF, /*IsInput=*/true);
+          if (ValidatedOp1.isPoison())
+            return ValidatedOp1;
+          if (ValidatedOp2.isPoison())
+            return ValidatedOp2;
+          if (ValidatedOp3.isPoison())
+            return ValidatedOp3;
+
+          // Flush input denormals
+          APFloat FOp1 = handleDenormal(ValidatedOp1.asFloat(),
+                                        DenormMode.Input, /*IsInput=*/true);
+          APFloat FOp2 = handleDenormal(ValidatedOp2.asFloat(),
+                                        DenormMode.Input, /*IsInput=*/true);
+          APFloat FOp3 = handleDenormal(ValidatedOp3.asFloat(),
+                                        DenormMode.Input, /*IsInput=*/true);
+
+          APFloat RawResult = ScalarFn(FOp1, FOp2, FOp3);
+
+          // Flush output denormals and handle fast-math flags.
+          AnyValue FResult = handleFMFFlags(
+              handleDenormal(RawResult, DenormMode.Output, /*IsInput=*/false),
+              FMF,
+              /*IsInput=*/false);
+
+          if (FResult.isPoison())
+            return FResult;
+
+          APFloat Result = FResult.asFloat();
+          return applyNaNPropagation(Result, {&FOp1, &FOp2, &FOp3});
         });
   }
 
@@ -696,6 +791,11 @@ class InstExecutor : public InstVisitor<InstExecutor, void>,
         I.getOperand(0)->getType()->getScalarType()->getFltSemantics());
   }
 
+  DenormalMode getCurrentDenormalMode(Type *Ty) {
+    return CurrentFrame->Func.getDenormalMode(
+        Ty->getScalarType()->getFltSemantics());
+  }
+
   // Helper function to convert BooleanKind to bool. Report an immediate UB if
   // a poison is found.
   bool getBooleanNonPoison(BooleanKind Boolean) {
@@ -816,6 +916,8 @@ public:
   AnyValue callIntrinsic(CallBase &CB, ArrayRef<AnyValue> Args) {
     Intrinsic::ID IID = CB.getIntrinsicID();
     Type *RetTy = CB.getType();
+    const FastMathFlags FMF =
+        isa<FPMathOperator>(CB) ? CB.getFastMathFlags() : FastMathFlags();
 
     switch (IID) {
     case Intrinsic::assume:
@@ -1304,6 +1406,290 @@ public:
       }
       return std::move(Res);
     }
+    case Intrinsic::vector_reduce_fadd:
+    case Intrinsic::vector_reduce_fmul:
+    case Intrinsic::vector_reduce_fmaximum:
+    case Intrinsic::vector_reduce_fminimum: {
+      const auto DenormMode = getCurrentDenormalMode(RetTy);
+      const bool HasStart = IID == Intrinsic::vector_reduce_fadd ||
+                            IID == Intrinsic::vector_reduce_fmul;
+      const AnyValue &Vector = HasStart ? Args[1] : Args[0];
+      std::optional<APFloat> Res;
+      if (HasStart) {
+        if (Args[0].isPoison())
+          return AnyValue::poison();
+        const AnyValue ValidatedStart =
+            handleFMFFlags(Args[0], FMF, /*IsInput=*/true);
+        if (ValidatedStart.isPoison())
+          return AnyValue::poison();
+        Res = handleDenormal(ValidatedStart.asFloat(), DenormMode.Input,
+                             /*IsInput=*/true);
+      }
+      for (const auto &V : Vector.asAggregate()) {
+        if (V.isPoison())
+          return AnyValue::poison();
+        const AnyValue ValidatedOp = handleFMFFlags(V, FMF, /*IsInput=*/true);
+        if (ValidatedOp.isPoison())
+          return AnyValue::poison();
+        APFloat Op = handleDenormal(ValidatedOp.asFloat(), DenormMode.Input,
+                                    /*IsInput=*/true);
+        if (!Res) {
+          Res = std::move(Op);
+          continue;
+        }
+        switch (IID) {
+        case Intrinsic::vector_reduce_fadd:
+          *Res = *Res + Op;
+          break;
+        case Intrinsic::vector_reduce_fmul:
+          *Res = *Res * Op;
+          break;
+        case Intrinsic::vector_reduce_fmaximum:
+          *Res = maximum(*Res, Op);
+          break;
+        case Intrinsic::vector_reduce_fminimum:
+          *Res = minimum(*Res, Op);
+          break;
+        default:
+          llvm_unreachable("Unexpected intrinsic ID");
+        }
+      }
+      if (Res.has_value()) {
+        const AnyValue ValidatedRes =
+            handleFMFFlags(*Res, FMF, /*IsInput=*/false);
+        if (ValidatedRes.isPoison()) {
+          Res.reset();
+        }
+        const APFloat FRes =
+            handleDenormal(ValidatedRes.asFloat(), DenormMode.Output,
+                           /*IsInput=*/false);
+        std::vector<AnyValue> RawInputVec = Vector.asAggregate();
+        std::vector<const APFloat *> InputVec;
+        InputVec.reserve(RawInputVec.size());
+        transform(
+            RawInputVec, std::back_inserter(InputVec),
+            [](const AnyValue &V) -> const APFloat * { return &V.asFloat(); });
+        return applyNaNPropagation(FRes, InputVec);
+      }
+      return AnyValue::poison();
+    }
+    case Intrinsic::vector_reduce_fmax:
+    case Intrinsic::vector_reduce_fmin: {
+      const auto DenormMode = getCurrentDenormalMode(RetTy);
+      const auto &Vector = Args[0].asAggregate();
+      std::optional<APFloat> Res;
+      SmallVector<APFloat, 16> InputFloats;
+      std::vector<const APFloat *> InputVec;
+      InputFloats.reserve(Vector.size());
+      InputVec.reserve(Vector.size());
+      for (const auto &V : Vector) {
+        if (V.isPoison())
+          return AnyValue::poison();
+        const AnyValue ValidatedOp = handleFMFFlags(V, FMF, /*IsInput=*/true);
+        if (ValidatedOp.isPoison())
+          return AnyValue::poison();
+        InputFloats.push_back(handleDenormal(ValidatedOp.asFloat(),
+                                             DenormMode.Input,
+                                             /*IsInput=*/true));
+        InputVec.push_back(&InputFloats.back());
+        if (!Res) {
+          Res = InputFloats.back();
+          continue;
+        }
+        *Res = IID == Intrinsic::vector_reduce_fmax
+                   ? maxnum(*Res, InputFloats.back())
+                   : minnum(*Res, InputFloats.back());
+      }
+      if (!Res)
+        return AnyValue::poison();
+
+      AnyValue ValidatedRes = handleFMFFlags(*Res, FMF, /*IsInput=*/false);
+      if (ValidatedRes.isPoison())
+        return AnyValue::poison();
+      APFloat FRes = handleDenormal(ValidatedRes.asFloat(), DenormMode.Output,
+                                    /*IsInput=*/false);
+
+      if (!any_of(InputVec, [](const APFloat *V) { return V->isSignaling(); }))
+        return applyNaNPropagation(FRes, InputVec);
+
+      if (Ctx.mayUseNonDeterminism() && Ctx.getRandomBool())
+        return applyNaNPropagation(APFloat::getQNaN(FRes.getSemantics()),
+                                   InputVec);
+
+      SmallVector<APFloat, 16> QuietedInputFloats;
+      QuietedInputFloats.reserve(InputVec.size());
+      for (const APFloat *V : InputVec)
+        QuietedInputFloats.push_back(propagateInputNaN(*V, V->getSemantics(),
+                                                       /*QuietingMode=*/true,
+                                                       /*FlipSign=*/false));
+      APFloat QuietRes = QuietedInputFloats.front();
+      for (const APFloat &V :
+           ArrayRef<APFloat>(QuietedInputFloats).drop_front())
+        QuietRes = IID == Intrinsic::vector_reduce_fmax ? maxnum(QuietRes, V)
+                                                        : minnum(QuietRes, V);
+      QuietRes = handleDenormal(QuietRes, DenormMode.Output,
+                                /*IsInput=*/false);
+      AnyValue FinalRes = handleFMFFlags(QuietRes, FMF, /*IsInput=*/false);
+      if (FinalRes.isPoison())
+        return AnyValue::poison();
+      QuietRes = FinalRes.asFloat();
+
+      SmallVector<const APFloat *, 16> QuietedInputVec;
+      QuietedInputVec.reserve(QuietedInputFloats.size());
+      for (const APFloat &V : QuietedInputFloats)
+        QuietedInputVec.push_back(&V);
+      return applyNaNPropagation(QuietRes, QuietedInputVec);
+    }
+    case Intrinsic::fabs: {
+      return visitBitwiseFPUnOpWithResult(
+          RetTy, FMF, Args[0],
+          [](const APFloat &Operand) -> APFloat { return abs(Operand); });
+    }
+    case Intrinsic::fma: {
+      return visitFPTriOpWithResult(
+          RetTy, FMF, Args[0], Args[1], Args[2],
+          [](const APFloat &Op1, const APFloat &Op2,
+             const APFloat &Op3) -> APFloat {
+            auto Res = Op1;
+            Res.fusedMultiplyAdd(Op2, Op3, RoundingMode::NearestTiesToEven);
+            return Res;
+          });
+    }
+    case Intrinsic::fmuladd: {
+      return visitFPTriOpWithResult(
+          RetTy, FMF, Args[0], Args[1], Args[2],
+          [&](const APFloat &Op1, const APFloat &Op2,
+              const APFloat &Op3) -> APFloat {
+            if (Ctx.fuseMultiplyAdd()) {
+              auto Res = Op1;
+              Res.fusedMultiplyAdd(Op2, Op3, RoundingMode::NearestTiesToEven);
+              return Res;
+            }
+            return Op1 * Op2 + Op3;
+          });
+    }
+    case Intrinsic::is_fpclass: {
+      if (Args[1].isPoison())
+        return AnyValue::poison();
+      const FPClassTest Mask =
+          static_cast<FPClassTest>(Args[1].asInteger().getZExtValue());
+      return computeUnOp(RetTy, Args[0], [&](const AnyValue &Op) -> AnyValue {
+        if (Op.isPoison())
+          return AnyValue::poison();
+        return AnyValue::boolean(
+            static_cast<bool>(Op.asFloat().classify() & Mask));
+      });
+    }
+    case Intrinsic::copysign: {
+      return computeBinOp(
+          RetTy, Args[0], Args[1],
+          [&](const AnyValue &LHS, const AnyValue &RHS) -> AnyValue {
+            if (LHS.isPoison() || RHS.isPoison())
+              return AnyValue::poison();
+            const AnyValue ValidatedLHS =
+                handleFMFFlags(LHS, FMF, /*IsInput=*/true);
+            const AnyValue ValidatedRHS =
+                handleFMFFlags(RHS, FMF, /*IsInput=*/true);
+            if (ValidatedLHS.isPoison() || ValidatedRHS.isPoison())
+              return AnyValue::poison();
+
+            return handleFMFFlags(APFloat::copySign(ValidatedLHS.asFloat(),
+                                                    ValidatedRHS.asFloat()),
+                                  FMF, /*IsInput=*/false);
+          });
+    }
+    case Intrinsic::maxnum:
+    case Intrinsic::minnum: {
+      DenormalMode DenormMode = getCurrentDenormalMode(RetTy);
+
+      if (!Ctx.isDefaultFPEnv())
+        reportImmediateUB()
+            << "Non-constrained floating-point operation assumes default "
+               "floating-point environment";
+
+      return computeBinOp(
+          RetTy, Args[0], Args[1],
+          [&](const AnyValue &LHS, const AnyValue &RHS) -> AnyValue {
+            if (LHS.isPoison() || RHS.isPoison())
+              return AnyValue::poison();
+            AnyValue ValidatedLHS = handleFMFFlags(LHS, FMF, /*IsInput=*/true);
+            AnyValue ValidatedRHS = handleFMFFlags(RHS, FMF, /*IsInput=*/true);
+            if (ValidatedLHS.isPoison())
+              return ValidatedLHS;
+            if (ValidatedRHS.isPoison())
+              return ValidatedRHS;
+
+            APFloat FLHS = handleDenormal(ValidatedLHS.asFloat(),
+                                          DenormMode.Input, /*IsInput=*/true);
+            APFloat FRHS = handleDenormal(ValidatedRHS.asFloat(),
+                                          DenormMode.Input, /*IsInput=*/true);
+
+            APFloat RawResult = IID == Intrinsic::maxnum ? maxnum(FLHS, FRHS)
+                                                         : minnum(FLHS, FRHS);
+            APFloat Result = handleDenormal(RawResult, DenormMode.Output,
+                                            /*IsInput=*/false);
+            AnyValue FResult = handleFMFFlags(Result, FMF, /*IsInput=*/false);
+            if (FResult.isPoison())
+              return FResult;
+            Result = FResult.asFloat();
+
+            if ((FLHS.isSignaling() || FRHS.isSignaling()) &&
+                (!Ctx.mayUseNonDeterminism() || !Ctx.getRandomBool())) {
+              APFloat QuietLHS = propagateInputNaN(FLHS, FLHS.getSemantics(),
+                                                   /*QuietingMode=*/true,
+                                                   /*FlipSign=*/false);
+              APFloat QuietRHS = propagateInputNaN(FRHS, FRHS.getSemantics(),
+                                                   /*QuietingMode=*/true,
+                                                   /*FlipSign=*/false);
+              APFloat QuietResult = IID == Intrinsic::maxnum
+                                        ? maxnum(QuietLHS, QuietRHS)
+                                        : minnum(QuietLHS, QuietRHS);
+              QuietResult = handleDenormal(QuietResult, DenormMode.Output,
+                                           /*IsInput=*/false);
+              AnyValue FinalResult =
+                  handleFMFFlags(QuietResult, FMF, /*IsInput=*/false);
+              if (FinalResult.isPoison())
+                return FinalResult;
+              QuietResult = FinalResult.asFloat();
+              return applyNaNPropagation(QuietResult, {&QuietLHS, &QuietRHS});
+            }
+            return applyNaNPropagation(Result, {&FLHS, &FRHS});
+          });
+    }
+    case Intrinsic::maximum:
+    case Intrinsic::minimum:
+    case Intrinsic::maximumnum:
+    case Intrinsic::minimumnum: {
+      return visitFPBinOpWithResult(
+          RetTy, FMF, Args[0], Args[1],
+          [IID](const APFloat &LHS, const APFloat &RHS) -> APFloat {
+            switch (IID) {
+            case Intrinsic::maximum:
+              return maximum(LHS, RHS);
+            case Intrinsic::minimum:
+              return minimum(LHS, RHS);
+            case Intrinsic::maximumnum:
+              return maximumnum(LHS, RHS);
+            case Intrinsic::minimumnum:
+              return minimumnum(LHS, RHS);
+            default:
+              llvm_unreachable("Unexpected intrinsic ID");
+            }
+          });
+    }
+    case Intrinsic::fptosi_sat:
+    case Intrinsic::fptoui_sat: {
+      const auto BitWidth = RetTy->getScalarSizeInBits();
+      return computeUnOp(RetTy, Args[0], [&](const AnyValue &Op) -> AnyValue {
+        if (Op.isPoison())
+          return AnyValue::poison();
+        const APFloat &Operand = Op.asFloat();
+        APSInt V(BitWidth, IID == Intrinsic::fptoui_sat);
+        [[maybe_unused]] bool IsExact;
+        Operand.convertToInteger(V, APFloat::rmTowardZero, &IsExact);
+        return V;
+      });
+    }
     default:
       Handler.onUnrecognizedInstruction(CB);
       setFailed();
@@ -1776,8 +2162,8 @@ public:
       if (ValidatedOperand.isPoison())
         return ValidatedOperand;
 
-      APFloat FOperand =
-          handleDenormal(ValidatedOperand.asFloat(), DenormMode.Input);
+      APFloat FOperand = handleDenormal(ValidatedOperand.asFloat(),
+                                        DenormMode.Input, /*IsInput=*/true);
       APFloat SourceNaN = FOperand;
 
       bool LosesInfo;
@@ -1931,8 +2317,10 @@ public:
           ValidateRes.isPoison())
         return ValidateRes;
 
-      APFloat FLHS = handleDenormal(LHS.asFloat(), DenormMode.Input);
-      APFloat FRHS = handleDenormal(RHS.asFloat(), DenormMode.Input);
+      APFloat FLHS =
+          handleDenormal(LHS.asFloat(), DenormMode.Input, /*IsInput=*/true);
+      APFloat FRHS =
+          handleDenormal(RHS.asFloat(), DenormMode.Input, /*IsInput=*/true);
 
       return AnyValue::boolean(FCmpInst::compare(FLHS, FRHS, I.getPredicate()));
     });
