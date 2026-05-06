@@ -1023,8 +1023,7 @@ static bool interp__builtin_lrint(InterpState &S, CodePtr OpPC,
 
   if (Status & APFloat::opInvalidOp) {
     auto Loc = S.Current->getSource(OpPC);
-    S.CCEDiag(Loc, diag::note_constexpr_float_arithmetic)
-        << F.isNaN();
+    S.CCEDiag(Loc, diag::note_constexpr_float_arithmetic) << F.isNaN();
   }
 
   pushInteger(S, IntVal, Call->getType());
