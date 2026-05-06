@@ -53,7 +53,10 @@ static void setThunkProperties(CIRGenModule &cgm, const ThunkInfo &thunk,
 
 mlir::Type CIRGenModule::getVTableComponentType() {
   mlir::Type ptrTy = builder.getUInt8PtrTy();
-  assert(!cir::MissingFeatures::vtableRelativeLayout());
+  // assert(!cir::MissingFeatures::vtableRelativeLayout());
+  if (getLangOpts().RelativeCXXABIVTables) {
+    ptrTy = cir::PointerType::get(builder.getUInt32Ty());
+  }
   return ptrTy;
 }
 
@@ -134,6 +137,40 @@ void CIRGenVTables::generateClassData(const CXXRecordDecl *rd) {
   cgm.getCXXABI().emitVTableDefinitions(*this, rd);
 }
 
+mlir::Attribute CIRGenVTables::getVTableIntegerOrNullComponent(
+    const VTableComponent &component) {
+  CIRGenBuilderTy &builder = cgm.getBuilder();
+  bool isRelative = cgm.getLangOpts().RelativeCXXABIVTables;
+
+  auto getOffsetAttr = [&](CharUnits offset) -> mlir::Attribute {
+    if (isRelative) {
+      return builder.getI32IntegerAttr(offset.getQuantity());
+    }
+    return builder.getConstPtrAttr(builder.getUInt8PtrTy(),
+                                   offset.getQuantity());
+  };
+
+  switch (component.getKind()) {
+  case VTableComponent::CK_UnusedFunctionPointer:
+    if (isRelative)
+      return builder.getI32IntegerAttr(0);
+
+    return builder.getConstNullPtrAttr(builder.getUInt8PtrTy());
+
+  case VTableComponent::CK_VCallOffset:
+    return getOffsetAttr(component.getVCallOffset());
+
+  case VTableComponent::CK_VBaseOffset:
+    return getOffsetAttr(component.getVBaseOffset());
+
+  case VTableComponent::CK_OffsetToTop:
+    return getOffsetAttr(component.getOffsetToTop());
+
+  default:
+    llvm_unreachable("expected integer or null vtable component");
+  }
+}
+
 mlir::Attribute CIRGenVTables::getVTableComponent(
     const VTableLayout &layout, unsigned componentIndex, mlir::Attribute rtti,
     unsigned &nextVTableThunkIndex, unsigned vtableAddressPoint,
@@ -142,28 +179,26 @@ mlir::Attribute CIRGenVTables::getVTableComponent(
 
   CIRGenBuilderTy builder = cgm.getBuilder();
 
-  assert(!cir::MissingFeatures::vtableRelativeLayout());
+  // assert(!cir::MissingFeatures::vtableRelativeLayout());
 
   switch (component.getKind()) {
   case VTableComponent::CK_UnusedFunctionPointer:
-    return builder.getConstNullPtrAttr(builder.getUInt8PtrTy());
-
   case VTableComponent::CK_VCallOffset:
-    return builder.getConstPtrAttr(builder.getUInt8PtrTy(),
-                                   component.getVCallOffset().getQuantity());
-
   case VTableComponent::CK_VBaseOffset:
-    return builder.getConstPtrAttr(builder.getUInt8PtrTy(),
-                                   component.getVBaseOffset().getQuantity());
-
   case VTableComponent::CK_OffsetToTop:
-    return builder.getConstPtrAttr(builder.getUInt8PtrTy(),
-                                   component.getOffsetToTop().getQuantity());
+    return getVTableIntegerOrNullComponent(component);
 
   case VTableComponent::CK_RTTI:
-    assert((mlir::isa<cir::GlobalViewAttr>(rtti) ||
-            mlir::isa<cir::ConstPtrAttr>(rtti)) &&
-           "expected GlobalViewAttr or ConstPtrAttr");
+    if (cgm.getLangOpts().RelativeCXXABIVTables) {
+      if (auto gv = mlir::dyn_cast<cir::GlobalViewAttr>(rtti)) {
+        rtti = cir::GlobalViewAttr::get(builder.getSInt32Ty(), gv.getSymbol(),
+                                        gv.getIndices());
+      } else {
+        // For null RTTI / special cases. Adjust if ConstPtrAttr has meaningful
+        // non-zero cases in your path.
+        rtti = builder.getI32IntegerAttr(0);
+      }
+    }
     return rtti;
 
   case VTableComponent::CK_FunctionPointer:
@@ -244,10 +279,11 @@ void CIRGenVTables::createVTableInitializer(cir::GlobalOp &vtableOp,
     size_t vtableEnd = vtableStart + layout.getVTableSize(vtableIndex);
     llvm::SmallVector<mlir::Attribute> components;
     components.reserve(vtableEnd - vtableStart);
-    for (size_t componentIndex : llvm::seq(vtableStart, vtableEnd))
+    for (size_t componentIndex : llvm::seq(vtableStart, vtableEnd)) {
       components.push_back(
           getVTableComponent(layout, componentIndex, rtti, nextVTableThunkIndex,
                              addressPoint, vtableHasLocalLinkage));
+    }
     // Create a ConstArrayAttr to hold the components.
     auto arr = cir::ConstArrayAttr::get(
         cir::ArrayType::get(componentType, components.size()),
@@ -263,6 +299,7 @@ void CIRGenVTables::createVTableInitializer(cir::GlobalOp &vtableOp,
   auto vtableAttr = cir::VTableAttr::get(record.getType(), record.getMembers());
 
   // Add the vtable initializer to the vtable global op.
+  // CHECKME: by @Elio
   cgm.setInitializer(vtableOp, vtableAttr);
 }
 
