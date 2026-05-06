@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 //
 //===----------------------------------------------------------------------===//
+#include <mutex>
 
 #include "PassDetail.h"
 #include "mlir/IR/SymbolTable.h"
@@ -48,23 +49,29 @@ private:
 
 static void printIR(Operation *op, bool printModuleScope, raw_ostream &out,
                     OpPrintingFlags flags) {
-  // Otherwise, check to see if we are not printing at module scope.
-  if (!printModuleScope)
-    return op->print(out << " //----- //\n",
-                     op->getBlock() ? flags.useLocalScope() : flags);
-
-  // Otherwise, we are printing at module scope.
-  out << " ('" << op->getName() << "' operation";
-  if (auto symbolName =
-          op->getAttrOfType<StringAttr>(SymbolTable::getSymbolAttrName()))
-    out << ": @" << symbolName.getValue();
-  out << ") //----- //\n";
-
   // Find the top-level operation.
   auto *topLevelOp = op;
   while (auto *parentOp = topLevelOp->getParentOp())
     topLevelOp = parentOp;
   topLevelOp->print(out, flags);
+}
+
+static void printIRHeader(raw_ostream &out, StringRef title, Pass *pass,
+                          Operation *op, bool printModuleScope,
+                          bool failed = false) {
+  out << "// -----// IR Dump " << title << " " << pass->getName();
+  if (failed)
+    out << " Failed";
+  out << ": ";
+  pass->printAsTextualPipeline(out);
+  if (printModuleScope) {
+    out << " ('" << op->getName() << "' operation";
+    if (auto symbolName =
+            op->getAttrOfType<StringAttr>(SymbolTable::getSymbolAttrName()))
+      out << ": @" << symbolName.getValue();
+    out << ")";
+  }
+  out << " //----- //\n";
 }
 
 /// Instrumentation hooks.
@@ -76,8 +83,7 @@ void IRPrinterInstrumentation::runBeforePass(Pass *pass, Operation *op) {
     beforePassFingerPrints.try_emplace(pass, op);
 
   config->printBeforeIfEnabled(pass, op, [&](raw_ostream &out) {
-    out << "// -----// IR Dump Before " << pass->getName() << " ("
-        << pass->getArgument() << ")";
+    printIRHeader(out, "Before", pass, op, config->shouldPrintAtModuleScope());
     printIR(op, config->shouldPrintAtModuleScope(), out,
             config->getOpPrintingFlags());
     out << "\n\n";
@@ -107,8 +113,7 @@ void IRPrinterInstrumentation::runAfterPass(Pass *pass, Operation *op) {
   }
 
   config->printAfterIfEnabled(pass, op, [&](raw_ostream &out) {
-    out << "// -----// IR Dump After " << pass->getName() << " ("
-        << pass->getArgument() << ")";
+    printIRHeader(out, "After", pass, op, config->shouldPrintAtModuleScope());
     printIR(op, config->shouldPrintAtModuleScope(), out,
             config->getOpPrintingFlags());
     out << "\n\n";
@@ -122,8 +127,8 @@ void IRPrinterInstrumentation::runAfterPassFailed(Pass *pass, Operation *op) {
     beforePassFingerPrints.erase(pass);
 
   config->printAfterIfEnabled(pass, op, [&](raw_ostream &out) {
-    out << formatv("// -----// IR Dump After {0} Failed ({1})", pass->getName(),
-                   pass->getArgument());
+    printIRHeader(out, "After", pass, op, config->shouldPrintAtModuleScope(),
+                  /*failed=*/true);
     printIR(op, config->shouldPrintAtModuleScope(), out,
             config->getOpPrintingFlags());
     out << "\n\n";
@@ -256,16 +261,13 @@ static LogicalResult createDirectoryOrPrintErr(llvm::StringRef dirPath) {
 
 /// Creates  directories (if required) and opens an output file for the
 /// FileTreeIRPrinterConfig.
-static std::unique_ptr<llvm::ToolOutputFile>
-createTreePrinterOutputPath(Operation *op, llvm::StringRef passArgument,
-                            llvm::StringRef rootDir,
-                            llvm::DenseMap<Operation *, unsigned> &counters) {
+static std::unique_ptr<llvm::ToolOutputFile> createTreePrinterOutputPath(
+    ArrayRef<std::pair<std::string, std::string>> opAndSymbolNames,
+    llvm::StringRef fileName, llvm::StringRef rootDir) {
   // Create the path. We will create a tree rooted at the given 'rootDir'
   // directory. The root directory will contain folders with the names of
   // modules. Sub-directories within those folders mirror the nesting
   // structure of the pass manager, using symbol names for directory names.
-  auto [opAndSymbolNames, fileName] =
-      getOpAndSymbolNames(op, passArgument, counters);
 
   // Create all the directories, starting at the root. Abort early if we fail to
   // create any directory.
@@ -315,8 +317,19 @@ struct FileTreeIRPrinterConfig : public PassManager::IRPrinterConfig {
                             PrintCallbackFn printCallback) final {
     if (!shouldPrintBeforePass || !shouldPrintBeforePass(pass, operation))
       return;
-    std::unique_ptr<llvm::ToolOutputFile> file = createTreePrinterOutputPath(
-        operation, pass->getArgument(), treeDir, counters);
+
+    SmallVector<std::pair<std::string, std::string>> opAndSymbolNames;
+    std::string fileName;
+    {
+      std::lock_guard<std::mutex> lock(mutex);
+      auto result =
+          getOpAndSymbolNames(operation, pass->getArgument(), counters);
+      opAndSymbolNames = std::move(result.first);
+      fileName = std::move(result.second);
+    }
+
+    std::unique_ptr<llvm::ToolOutputFile> file =
+        createTreePrinterOutputPath(opAndSymbolNames, fileName, treeDir);
     if (!file)
       return;
     printCallback(file->os());
@@ -327,8 +340,19 @@ struct FileTreeIRPrinterConfig : public PassManager::IRPrinterConfig {
                            PrintCallbackFn printCallback) final {
     if (!shouldPrintAfterPass || !shouldPrintAfterPass(pass, operation))
       return;
-    std::unique_ptr<llvm::ToolOutputFile> file = createTreePrinterOutputPath(
-        operation, pass->getArgument(), treeDir, counters);
+
+    SmallVector<std::pair<std::string, std::string>> opAndSymbolNames;
+    std::string fileName;
+    {
+      std::lock_guard<std::mutex> lock(mutex);
+      auto result =
+          getOpAndSymbolNames(operation, pass->getArgument(), counters);
+      opAndSymbolNames = std::move(result.first);
+      fileName = std::move(result.second);
+    }
+
+    std::unique_ptr<llvm::ToolOutputFile> file =
+        createTreePrinterOutputPath(opAndSymbolNames, fileName, treeDir);
     if (!file)
       return;
     printCallback(file->os());
@@ -345,6 +369,9 @@ struct FileTreeIRPrinterConfig : public PassManager::IRPrinterConfig {
   /// Counters used for labeling the prefix. Every op which could be targeted by
   /// a pass gets its own counter.
   llvm::DenseMap<Operation *, unsigned> counters;
+
+  /// Mutex to protect `counters` map.
+  std::mutex mutex;
 };
 
 } // namespace
