@@ -1,6 +1,7 @@
 add_subdirectory(TargetLowering)
 
 add_clang_library(MLIRCIRTransforms
+  CallConvLoweringPass.cpp
   CIRCanonicalize.cpp
   CIRSimplify.cpp
   CXXABILowering.cpp
@@ -19,7 +20,9 @@ add_clang_library(MLIRCIRTransforms
   clangAST
   clangBasic
 
+  MLIRABI
   MLIRAnalysis
+  MLIRDLTIDialect
   MLIRIR
   MLIRPass
   MLIRTransformUtils
