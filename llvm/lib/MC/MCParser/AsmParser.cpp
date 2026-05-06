@@ -860,23 +860,25 @@ bool AsmParser::processIncbinFile(const std::string &Filename, int64_t Skip,
   if (SymbolScanningMode)
     return false;
 
-  std::string IncludedFile;
-  unsigned NewBuf =
-      SrcMgr.AddIncludeFile(Filename, Lexer.getLoc(), IncludedFile);
-  if (!NewBuf)
-    return true;
-
-  // Pick up the bytes from the file and emit them.
-  StringRef Bytes = SrcMgr.getMemoryBuffer(NewBuf)->getBuffer();
-  Bytes = Bytes.drop_front(Skip);
+  uint64_t BytesToRead =
+      uint64_t(-1); // -1 initially for reading the whole file
   if (Count) {
     int64_t Res;
     if (!Count->evaluateAsAbsolute(Res, getStreamer().getAssemblerPtr()))
       return Error(Loc, "expected absolute expression");
-    if (Res < 0)
+    if (Res < 0) // don't read if the assembly has negative count
       return Warning(Loc, "negative count has no effect");
-    Bytes = Bytes.take_front(Res);
+    BytesToRead = uint64_t(Res);
   }
+
+  std::string IncludedFile;
+  ErrorOr<std::unique_ptr<MemoryBuffer>> BuffOrErr =
+      SrcMgr.OpenSliceIncludeFile(Filename, Skip, BytesToRead, IncludedFile);
+  if (!BuffOrErr)
+    return true;
+
+  // Pick up the bytes from the file and emit them.
+  StringRef Bytes = (*BuffOrErr)->getBuffer();
   getStreamer().emitBytes(Bytes);
   return false;
 }

@@ -90,6 +90,44 @@ SourceMgr::OpenIncludeFile(const std::string &Filename,
   return NewBufOrErr;
 }
 
+ErrorOr<std::unique_ptr<MemoryBuffer>>
+SourceMgr::OpenSliceIncludeFile(const std::string &Filename, uint64_t Offset,
+                                uint64_t Count, std::string &IncludedFile) {
+  auto GetFileSlice =
+      [this, Offset,
+       Count](StringRef Path) -> ErrorOr<std::unique_ptr<MemoryBuffer>> {
+    if (FS)
+      return FS->getSliceBufferForFile(Path, Offset, Count);
+
+    if (Count != uint64_t(-1))
+      return MemoryBuffer::getFileSlice(Path, Count, Offset);
+
+    auto BufOrErr = MemoryBuffer::getFile(Path);
+    if (!BufOrErr)
+      return BufOrErr.getError();
+    std::unique_ptr<MemoryBuffer> Buff = std::move(*BufOrErr);
+    StringRef Bytes = Buff->getBuffer();
+    Bytes = Bytes.drop_front(Offset);
+    return MemoryBuffer::getMemBufferCopy(Bytes, Buff->getBufferIdentifier());
+  };
+
+  ErrorOr<std::unique_ptr<MemoryBuffer>> NewBufOrErr = GetFileSlice(Filename);
+
+  SmallString<64> Buffer(Filename);
+  // If the file didn't exist directly, see if it's in an include path.
+  for (unsigned i = 0, e = IncludeDirectories.size(); i != e && !NewBufOrErr;
+       ++i) {
+    Buffer = IncludeDirectories[i];
+    sys::path::append(Buffer, Filename);
+    NewBufOrErr = GetFileSlice(Buffer);
+  }
+
+  if (NewBufOrErr)
+    IncludedFile = static_cast<std::string>(Buffer);
+
+  return NewBufOrErr;
+}
+
 unsigned SourceMgr::FindBufferContainingLoc(SMLoc Loc) const {
   for (unsigned i = 0, e = Buffers.size(); i != e; ++i)
     if (Loc.getPointer() >= Buffers[i].Buffer->getBufferStart() &&
