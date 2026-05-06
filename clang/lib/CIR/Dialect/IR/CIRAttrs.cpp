@@ -700,7 +700,7 @@ LogicalResult cir::VTableAttr::verify(
     return failure();
 
   for (const auto &element : data.getAsRange<mlir::Attribute>()) {
-    const auto &constArrayAttr = mlir::dyn_cast<cir::ConstArrayAttr>(element);
+    auto constArrayAttr = mlir::dyn_cast<cir::ConstArrayAttr>(element);
     if (!constArrayAttr)
       return emitError() << "expected constant array subtype";
 
@@ -708,16 +708,20 @@ LogicalResult cir::VTableAttr::verify(
     auto arrayElts = mlir::cast<ArrayAttr>(constArrayAttr.getElts());
     arrayElts.walkImmediateSubElements(
         [&](mlir::Attribute attr) {
-          if (mlir::isa<ConstPtrAttr, GlobalViewAttr>(attr))
+          if (mlir::isa<cir::ConstPtrAttr, cir::GlobalViewAttr,
+                        mlir::IntegerAttr>(attr))
             return;
 
-          eltTypeCheck = emitError()
-                         << "expected GlobalViewAttr or ConstPtrAttr";
+          eltTypeCheck =
+              emitError()
+              << "expected GlobalViewAttr, ConstPtrAttr, or IntegerAttr";
         },
         [&](mlir::Type type) {});
+
     if (eltTypeCheck.failed())
       return eltTypeCheck;
   }
+
   return success();
 }
 
