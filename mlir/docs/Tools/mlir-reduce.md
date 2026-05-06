@@ -35,7 +35,7 @@ func.func @func1() {
   return
 }
 
-func.func @func2() -> i32 {
+func.func @func2(%arg0: i1) -> f32 {
   %0 = arith.constant 1 : i32
   %1 = arith.constant 2 : i32
   %2 = arith.constant 2.2 : f32
@@ -44,9 +44,9 @@ func.func @func2() -> i32 {
   %5 = arith.addf %2, %3 : f32
   %6 = arith.muli %4, %4 : i32
   %7 = arith.subi %6, %4 : i32
-  %8 = arith.fptosi %5 : f32 to i32
-  %9 = arith.addi %7, %8 : i32
-  return %9 : i32
+  %8 = arith.select %arg0, %5, %2 : f32
+  %9 = arith.addf %2, %8 : f32
+  return %9 : f32
 }
 ```
 
@@ -63,7 +63,7 @@ would check for the presence of a particular kind of error message in stderr.
 # query-test.sh
 # `2>&1` redirects stderr (where errors and diagnostics are printed) to stdout
 # so it can be piped to grep.
-mlir-opt $1 2>&1 | grep "arith.fptosi"
+mlir-opt $1 2>&1 | grep "arith.select"
 
 # grep's exit code is 0 if the queried string is found
 if [[ $? -eq 0 ]]; then
@@ -85,7 +85,15 @@ mlir-reduce query-test.mlir -reduction-tree='traversal-mode=0 test=query-test.sh
 The output:
 
 ```
-TODO: the usage above produces a stack trace
+module {
+  func.func @func2(%arg0: i1) -> f32 {
+    %cst = arith.constant 2.200000e+00 : f32
+    %cst_0 = arith.constant 7.500000e+00 : f32
+    %0 = arith.select %arg0, %cst_0, %cst : f32
+    %1 = arith.addf %0, %cst : f32
+    return %1 : f32
+  }
+}
 ```
 
 ## Available reduction strategies
