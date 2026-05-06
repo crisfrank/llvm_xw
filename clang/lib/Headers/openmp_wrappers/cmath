@@ -28,7 +28,8 @@
 #include <limits>
 
 #pragma omp begin declare variant match(                                       \
-    device = {arch(nvptx, nvptx64)}, implementation = {extension(match_any, allow_templates)})
+        device = {arch(nvptx, nvptx64)},                                       \
+            implementation = {extension(match_any, allow_templates)})
 
 #define __CUDA__
 #define __OPENMP_NVPTX__
@@ -128,5 +129,17 @@ __DEVICE__ float tgamma(float __x) { return ::tgammaf(__x); }
 
 #pragma omp end declare variant
 #endif // __AMDGCN__
+
+#ifdef __SPIRV__
+#pragma omp begin declare variant match(device = {arch(spirv64)})
+
+#define __OPENMP_SPIRV__
+
+#include <__clang_spirv_cmath.h>
+
+#undef __OPENMP_SPIRV__
+
+#pragma omp end declare variant
+#endif // __SPIRV__
 
 #endif
