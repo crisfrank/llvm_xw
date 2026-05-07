@@ -7710,7 +7710,7 @@ def CIR_InitCatchParamOp : CIR_Op<"init_catch_param"> {
   }];
 
   let arguments = (ins
-      CIR_PointerType:$exn_ptr,
+      CIR_AnyPtrOrEHTokenType:$exn_ptr,
       CIR_PointerType:$param_addr,
       CIR_InitCatchKind:$kind
   );

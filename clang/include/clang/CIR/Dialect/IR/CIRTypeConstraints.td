@@ -400,4 +400,15 @@ def CIR_ComparableType
   let cppFunctionName = "isComparableType";
 }
 
+//===----------------------------------------------------------------------===//
+// Exception handling token Type predicates
+//===----------------------------------------------------------------------===//
+
+def CIR_AnyEhTokenType : CIR_TypeBase<"::cir::EhTokenType", "EH Token type">;
+
+def CIR_AnyPtrOrEHTokenType
+    : AnyTypeOf<[CIR_AnyPtrType, CIR_AnyEhTokenType],
+                "any ptr or EH token type"> {
+}
+
 #endif // CLANG_CIR_DIALECT_IR_CIRTYPECONSTRAINTS_TD

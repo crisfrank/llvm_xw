@@ -130,7 +130,7 @@ private:
   void lowerDispatch(cir::EhDispatchOp dispatch, mlir::Value exnPtr,
                      mlir::Value typeId,
                      SmallVectorImpl<mlir::Operation *> &deadOps);
-  void lowerInitCatchParam(cir::InitCatchParamOp op);
+  void lowerInitCatchParam(cir::InitCatchParamOp op, EhTokenMap &ehTokenMap);
 };
 
 /// Lower all EH operations in the module to the Itanium-specific form.
@@ -265,6 +265,14 @@ mlir::LogicalResult ItaniumEHLowering::lowerFunc(cir::FuncOp funcOp) {
   for (cir::EhInitiateOp initiateOp : initiateOps)
     lowerEhInitiate(initiateOp, ehTokenMap, deadOps);
 
+  // Lower any cir.init_catch_param ops in this function. These materialize
+  // the catch parameter local from the (already lowered) begin_catch result,
+  // and are independent of the eh_token graph traversal above.
+  SmallVector<cir::InitCatchParamOp> initCatchOps;
+  funcOp.walk([&](cir::InitCatchParamOp op) { initCatchOps.push_back(op); });
+  for (cir::InitCatchParamOp op : initCatchOps)
+    lowerInitCatchParam(op, ehTokenMap);
+
   // Erase operations that were deferred during per-initiate processing
   // (dispatch ops whose catch types were read by multiple initiates).
   for (mlir::Operation *op : deadOps)
@@ -278,14 +286,6 @@ mlir::LogicalResult ItaniumEHLowering::lowerFunc(cir::FuncOp funcOp) {
         block.eraseArgument(i);
     }
   }
-
-  // Lower any cir.init_catch_param ops in this function. These materialize
-  // the catch parameter local from the (already lowered) begin_catch result,
-  // and are independent of the eh_token graph traversal above.
-  SmallVector<cir::InitCatchParamOp> initCatchOps;
-  funcOp.walk([&](cir::InitCatchParamOp op) { initCatchOps.push_back(op); });
-  for (cir::InitCatchParamOp op : initCatchOps)
-    lowerInitCatchParam(op);
 
   return mlir::success();
 }
@@ -557,7 +557,8 @@ void ItaniumEHLowering::lowerDispatch(
 ///   - NonTrivialCopy: copy the exception
 ///     object's bytes into the alloca via copy constructor.
 ///
-void ItaniumEHLowering::lowerInitCatchParam(cir::InitCatchParamOp op) {
+void ItaniumEHLowering::lowerInitCatchParam(cir::InitCatchParamOp op,
+                                            EhTokenMap &ehTokenMap) {
   builder.setInsertionPoint(op);
   mlir::Location loc = op.getLoc();
   mlir::Value exnPtr = op.getExnPtr();
@@ -574,10 +575,19 @@ void ItaniumEHLowering::lowerInitCatchParam(cir::InitCatchParamOp op) {
     if (const auto ref = mlir::dyn_cast<cir::PointerType>(elementType)) {
       // When catching by reference, generally we should just ignore
       // this by-value pointer and use the exception object instead.
-      if (auto ptr = mlir::dyn_cast<cir::PointerType>(ref.getPointee()))
-        if (!mlir::isa<cir::RecordType>(ptr.getPointee()))
-          llvm_unreachable(
-              "InitCatchParam: reference of pointer or non-record is NYI");
+      if (auto ptr = mlir::dyn_cast<cir::PointerType>(ref.getPointee())) {
+        if (!mlir::isa<cir::RecordType>(ptr.getPointee())) {
+          auto [exn, typeId] = ehTokenMap.lookup(exnPtr);
+
+          constexpr unsigned headerSize = 32;
+          assert(!MissingFeatures::sizeOfUnwindException());
+
+          auto index = cir::ConstantOp::create(
+              builder, loc, cir::IntAttr::get(u32Type, headerSize));
+          exnPtr =
+              cir::PtrStrideOp::create(builder, loc, exn.getType(), exn, index);
+        }
+      }
     }
 
     mlir::Value casted = cir::CastOp::create(builder, loc, elementType,
