@@ -1484,6 +1484,7 @@ void RegAllocFastImpl::allocateInstruction(MachineInstr &MI) {
   RegMasks.clear();
   BundleVirtRegsMap.clear();
 
+  bool HasMIDefinedNewReg = false;
   // Scan for special cases; Apply pre-assigned register defs to state.
   bool HasPhysRegUse = false;
   bool HasRegMask = false;
@@ -1512,6 +1513,7 @@ void RegAllocFastImpl::allocateInstruction(MachineInstr &MI) {
           if (MO.isDef()) {
             HasDef = true;
             bool displacedAny = definePhysReg(MI, Reg);
+            HasMIDefinedNewReg = true;
             if (MO.isEarlyClobber())
               HasEarlyClobber = true;
             if (!displacedAny)
@@ -1554,6 +1556,7 @@ void RegAllocFastImpl::allocateInstruction(MachineInstr &MI) {
             } else {
               ReArrangedImplicitOps = defineVirtReg(MI, OpIdx, Reg);
             }
+            HasMIDefinedNewReg = true;
             // Implicit operands of MI were re-arranged,
             // re-compute DefOperandIndexes.
             if (ReArrangedImplicitOps)
@@ -1569,6 +1572,7 @@ void RegAllocFastImpl::allocateInstruction(MachineInstr &MI) {
             if (Reg.isVirtual()) {
               ReArrangedImplicitOps =
                   defineVirtReg(MI, MI.getOperandNo(&MO), Reg);
+              HasMIDefinedNewReg = true;
               if (ReArrangedImplicitOps)
                 break;
             }
@@ -1715,9 +1719,15 @@ void RegAllocFastImpl::allocateInstruction(MachineInstr &MI) {
   }
 
   LLVM_DEBUG(dbgs() << "<< " << MI);
-  if (MI.isCopy() && MI.getOperand(0).getReg() == MI.getOperand(1).getReg() &&
+  if (MI.isCopy() &&
+      (MI.getOperand(0).getReg() == MI.getOperand(1).getReg() ||
+       (MI.getOperand(0).isDead() && HasMIDefinedNewReg)) &&
       MI.getNumOperands() == 2) {
-    LLVM_DEBUG(dbgs() << "Mark identity copy for removal\n");
+    if (MI.getOperand(0).getReg() == MI.getOperand(1).getReg()) {
+      LLVM_DEBUG(dbgs() << "Mark identity copy for removal\n");
+    } else {
+      LLVM_DEBUG(dbgs() << "Mark dead copy for removal\n");
+    }
     Coalesced.push_back(&MI);
   }
 }
