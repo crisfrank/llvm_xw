@@ -196,6 +196,125 @@ define i1 @fabs_is_nonneg_or_nan(float %x) nounwind {
   ret i1 %res
 }
 
+define i1 @uitofp_is_nan_neg_zero_subnorm(i32 %x) {
+; CHECK-LABEL: uitofp_is_nan_neg_zero_subnorm:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    li a0, 0
+; CHECK-NEXT:    ret
+  %f = uitofp i32 %x to float
+  %res = call i1 @llvm.is.fpclass.f32(float %f, i32 255) ; 255 = nan | neg | zero | subnorm
+  ret i1 %res
+}
+
+define i1 @uitofp_is_inf(i32 %x) {
+; CHECK-LABEL: uitofp_is_inf:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    li a0, 0
+; CHECK-NEXT:    ret
+  %f = uitofp i32 %x to float
+  %res = call i1 @llvm.is.fpclass.f32(float %f, i32 516) ; 516 = inf
+  ret i1 %res
+}
+
+define i1 @sitofp_is_nan_subnorm_negzero(i32 %x) {
+; CHECK-LABEL: sitofp_is_nan_subnorm_negzero:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    li a0, 0
+; CHECK-NEXT:    ret
+  %f = sitofp i32 %x to float
+  %res = call i1 @llvm.is.fpclass.f32(float %f, i32 179) ; 179 = nan | subnorm | negzero
+  ret i1 %res
+}
+
+define i1 @sitofp_is_pos(i32 %x) {
+; CHECK-LABEL: sitofp_is_pos:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    li a0, 0
+; CHECK-NEXT:    ret
+  %n = or i32 %x, u0x80000000 ; Set sign bit
+  %f = sitofp i32 %n to float
+  %res = call i1 @llvm.is.fpclass.f32(float %f, i32 960) ; 960 = positive
+  ret i1 %res
+}
+
+define i1 @sitofp_is_neg(i32 %x) {
+; CHECK-LABEL: sitofp_is_neg:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    li a0, 0
+; CHECK-NEXT:    ret
+  %p = and i32 %x, u0x7fffffff ; Clear sign bit
+  %f = sitofp i32 %p to float
+  %res = call i1 @llvm.is.fpclass.f32(float %f, i32 60) ; 60 = negative
+  ret i1 %res
+}
+
+define i1 @sitofp_is_inf(i32 %x) {
+; CHECK-LABEL: sitofp_is_inf:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    li a0, 0
+; CHECK-NEXT:    ret
+  %f = sitofp i32 %x to float
+  %res = call i1 @llvm.is.fpclass.f32(float %f, i32 516) ; 516 = inf
+  ret i1 %res
+}
+
+define <4 x i1> @uitofp_v4_is_nan_neg_zero_subnorm(<4 x i32> %x) {
+; CHECK-LABEL: uitofp_v4_is_nan_neg_zero_subnorm:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    vsetivli zero, 4, e8, mf4, ta, ma
+; CHECK-NEXT:    vmclr.m v0
+; CHECK-NEXT:    ret
+  %f = uitofp <4 x i32> %x to <4 x float>
+  %res = call <4 x i1> @llvm.is.fpclass.v4f32(<4 x float> %f, i32 255) ; 255 = nan | neg | zero | subnorm
+  ret <4 x i1> %res
+}
+
+define <4 x i1> @sitofp_v4_is_nan_subnorm_negzero(<4 x i32> %x) {
+; CHECK-LABEL: sitofp_v4_is_nan_subnorm_negzero:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    vsetivli zero, 4, e8, mf4, ta, ma
+; CHECK-NEXT:    vmclr.m v0
+; CHECK-NEXT:    ret
+  %f = sitofp <4 x i32> %x to <4 x float>
+  %res = call <4 x i1> @llvm.is.fpclass.v4f32(<4 x float> %f, i32 179) ; 179 = nan | subnorm | negzero
+  ret <4 x i1> %res
+}
+
+define <4 x i1> @sitofp_v4_is_neg(<4 x i32> %x) {
+; CHECK-LABEL: sitofp_v4_is_neg:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    vsetivli zero, 4, e8, mf4, ta, ma
+; CHECK-NEXT:    vmclr.m v0
+; CHECK-NEXT:    ret
+  %nn = and <4 x i32> %x, <i32 u0x7fffffff, i32 u0x7fffffff, i32 u0x7fffffff, i32 u0x7fffffff> ; Clear sign bit
+  %f = sitofp <4 x i32> %nn to <4 x float>
+  %res = call <4 x i1> @llvm.is.fpclass.v4f32(<4 x float> %f, i32 60) ; 60 = negative
+  ret <4 x i1> %res
+}
+
+define <4 x i1> @sitofp_v4_is_pos(<4 x i32> %x) {
+; CHECK-LABEL: sitofp_v4_is_pos:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    vsetivli zero, 4, e8, mf4, ta, ma
+; CHECK-NEXT:    vmclr.m v0
+; CHECK-NEXT:    ret
+  %n = or <4 x i32> %x, <i32 u0x80000000, i32 u0x80000000, i32 u0x80000000, i32 u0x80000000> ; Set sign bit
+  %f = sitofp <4 x i32> %n to <4 x float>
+  %res = call <4 x i1> @llvm.is.fpclass.v4f32(<4 x float> %f, i32 960) ; 960 = positive
+  ret <4 x i1> %res
+}
+
+define <4 x i1> @sitofp_v4_is_inf(<4 x i32> %x) {
+; CHECK-LABEL: sitofp_v4_is_inf:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    vsetivli zero, 4, e8, mf4, ta, ma
+; CHECK-NEXT:    vmclr.m v0
+; CHECK-NEXT:    ret
+  %f = sitofp <4 x i32> %x to <4 x float>
+  %res = call <4 x i1> @llvm.is.fpclass.v4f32(<4 x float> %f, i32 516) ; 516 = inf
+  ret <4 x i1> %res
+}
+
 define <vscale x 4 x i1> @splat_constant_is_pos_normal() {
 ; CHECK-LABEL: splat_constant_is_pos_normal:
 ; CHECK:       # %bb.0:
