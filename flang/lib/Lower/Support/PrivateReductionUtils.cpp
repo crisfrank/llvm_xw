@@ -662,6 +662,14 @@ void PopulateInitAndCleanupRegionsHelper::initAndCleanupUnboxedDerivedType(
       builder.setInsertionPointToEnd(initBlock);
     fir::StoreOp::create(builder, loc, scalarInitValue, allocatedPrivVarArg);
   }
+  // For reductions, the init callback handles initialization, either inline
+  // component-wise stores or explicit initializer clause.
+  if (isReduction(kind)) {
+    if (needsInitialization && fir::isa_derived(valType) &&
+        hlfir::mayHaveAllocatableComponent(valType))
+      TODO(loc, "reduction of derived type requiring runtime initialization");
+    needsInitialization = false;
+  }
   mlir::Type boxedTy = fir::BoxType::get(valType);
   mlir::Value newBox =
       fir::EmboxOp::create(builder, loc, boxedTy, allocatedPrivVarArg);

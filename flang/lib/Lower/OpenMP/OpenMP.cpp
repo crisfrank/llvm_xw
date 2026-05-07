@@ -4119,6 +4119,74 @@ static ReductionProcessor::GenCombinerCBTy processReductionCombiner(
   return genCombinerCB;
 }
 
+/// Recursively initialize components of a derived type variable inline.
+/// For each component:
+///   - If it has an explicit default initializer, use that value.
+///   - If it is itself a derived type with default component initialization,
+///     recurse into its sub-components.
+///   - Otherwise, zero-initialize.
+/// This avoids calling _FortranAInitialize (which is not fully supported  on
+/// GPU)
+static void initializeRecordTypeComponents(
+    lower::AbstractConverter &converter, fir::FirOpBuilder &builder,
+    mlir::Location loc, const semantics::DerivedTypeSpec *derivedTypeSpec,
+    mlir::Type type, mlir::Value baseRef, lower::StatementContext &stmtCtx) {
+  mlir::Type derivedTy = fir::unwrapRefType(type);
+  if (auto seqTy = mlir::dyn_cast<fir::SequenceType>(derivedTy))
+    derivedTy = seqTy.getEleTy();
+  auto recTy = mlir::dyn_cast<fir::RecordType>(derivedTy);
+  assert(recTy && "expected RecordType after unwrapping derived type");
+
+  const semantics::Scope *scope = derivedTypeSpec->GetScope();
+  const auto &typeDetails =
+      derivedTypeSpec->typeSymbol().get<semantics::DerivedTypeDetails>();
+
+  for (const auto &compName : typeDetails.componentNames()) {
+    auto it = scope->find(compName);
+    if (it == scope->end())
+      continue;
+    const semantics::Symbol &comp = it->second.get();
+    std::string name = converter.getRecordTypeFieldName(comp);
+    mlir::Type compType = recTy.getType(name);
+    if (!compType)
+      continue;
+
+    auto fieldTy = fir::FieldType::get(builder.getContext());
+    auto field = fir::FieldIndexOp::create(builder, loc, fieldTy, name, recTy,
+                                           /*typeParams=*/mlir::ValueRange{});
+    auto compRef = fir::CoordinateOp::create(
+        builder, loc, builder.getRefType(compType), baseRef, field.getResult());
+
+    mlir::Value initVal;
+    if (const auto *obj = comp.detailsIf<semantics::ObjectEntityDetails>()) {
+      if (const auto &init = obj->init()) {
+        initVal = fir::getBase(converter.genExprValue(loc, *init, stmtCtx));
+        if (auto refTy = mlir::dyn_cast<fir::ReferenceType>(initVal.getType()))
+          if (refTy.getEleTy() == compType)
+            initVal = fir::LoadOp::create(builder, loc, initVal);
+      } else if (const auto *compDeclType = comp.GetType()) {
+        // Component has no explicit initializer, but its type may have
+        // default component initialization (e.g., type(Point):: center
+        // where Point has x=0.0, y=5.0). Recurse.
+        if (const auto *compDerivedSpec = compDeclType->AsDerived()) {
+          if (compDerivedSpec->HasDefaultInitialization(
+                  /*ignoreAllocatable=*/false, /*ignorePointer=*/true)) {
+            initializeRecordTypeComponents(converter, builder, loc,
+                                           compDerivedSpec, compType, compRef,
+                                           stmtCtx);
+            continue;
+          }
+        }
+      }
+    }
+    if (!initVal)
+      initVal = fir::ZeroOp::create(builder, loc, compType);
+
+    initVal = builder.createConvert(loc, compType, initVal);
+    fir::StoreOp::create(builder, loc, initVal, compRef);
+  }
+}
+
 // Checks that the reduction type is either a trivial type or a derived type of
 // trivial types.
 static bool isSimpleReductionType(mlir::Type reductionType) {
@@ -4126,10 +4194,14 @@ static bool isSimpleReductionType(mlir::Type reductionType) {
     return true;
   if (auto recordTy = mlir::dyn_cast<fir::RecordType>(reductionType)) {
     for (auto [_, fieldType] : recordTy.getTypeList()) {
-      if (!fir::isa_trivial(fieldType))
+      if (!isSimpleReductionType(fieldType))
         return false;
     }
+    return true;
   }
+  // Reject array types that may appear as derived-type fields.
+  if (mlir::isa<fir::SequenceType>(reductionType))
+    return false;
   return true;
 }
 
@@ -4257,7 +4329,79 @@ static void genOMP(lower::AbstractConverter &converter, lower::SymMap &symTable,
                                  parserInst);
     ReductionProcessor::GenInitValueCBTy genInitValueCB;
     ClauseProcessor cp(converter, semaCtx, clauses);
-    cp.processInitializer(symTable, genInitValueCB);
+    if (!cp.processInitializer(symTable, genInitValueCB)) {
+      // No initializer clause provided. Per OpenMP, initialize as
+      // default-initialized.
+      mlir::Type unwrappedType = fir::unwrapRefType(reductionType);
+      if (fir::isa_trivial(unwrappedType)) {
+        // Use ADD identity (0), which provides default initialization for
+        // intrinsic scalar element types.
+        genInitValueCB = [](fir::FirOpBuilder &builder, mlir::Location loc,
+                            mlir::Type type, mlir::Value,
+                            mlir::Value) -> mlir::Value {
+          mlir::Type ty = fir::unwrapRefType(type);
+          if (auto seqTy = mlir::dyn_cast<fir::SequenceType>(ty))
+            ty = seqTy.getEleTy();
+          else if (auto boxTy = mlir::dyn_cast<fir::BaseBoxType>(ty)) {
+            auto eleTy = fir::unwrapRefType(boxTy.getEleTy());
+            if (auto seqTy = mlir::dyn_cast<fir::SequenceType>(eleTy))
+              ty = seqTy.getEleTy();
+            else
+              ty = eleTy;
+          }
+          return ReductionProcessor::getReductionInitValue(
+              loc, ty, ReductionProcessor::ReductionIdentifier::ADD, builder);
+        };
+      } else if (fir::isa_derived(unwrappedType)) {
+        bool hasDerivedDefaultInit = false;
+        if (const semantics::DeclTypeSpec *declTypeSpec = typeSpec.declTypeSpec)
+          if (const semantics::DerivedTypeSpec *derivedTypeSpec =
+                  declTypeSpec->AsDerived())
+            hasDerivedDefaultInit = derivedTypeSpec->HasDefaultInitialization(
+                /*ignoreAllocatable=*/false, /*ignorePointer=*/true);
+
+        if (hasDerivedDefaultInit) {
+          // Inline component-wise initialization: emit stores for each
+          // component's default value directly
+          const semantics::DerivedTypeSpec *derivedTypeSpec =
+              typeSpec.declTypeSpec->AsDerived();
+          genInitValueCB = [&converter, derivedTypeSpec](
+                               fir::FirOpBuilder &builder, mlir::Location loc,
+                               mlir::Type type, mlir::Value,
+                               mlir::Value) -> mlir::Value {
+            mlir::Block *initBlock = builder.getInsertionBlock();
+            mlir::Value privVar = initBlock->getArgument(1);
+            lower::StatementContext stmtCtx;
+            initializeRecordTypeComponents(converter, builder, loc,
+                                           derivedTypeSpec, type, privVar,
+                                           stmtCtx);
+            stmtCtx.finalizeAndPop();
+            return mlir::Value{};
+          };
+        } else if (isSimpleReductionType(fir::unwrapRefType(reductionType))) {
+          // Derived type has no default component initialization and no
+          // initializer clause — zero-initialize the entire record.
+          genInitValueCB = [](fir::FirOpBuilder &builder, mlir::Location loc,
+                              mlir::Type type, mlir::Value,
+                              mlir::Value) -> mlir::Value {
+            mlir::Block *initBlock = builder.getInsertionBlock();
+            mlir::Value privVar = initBlock->getArgument(1);
+            mlir::Type derivedTy = fir::unwrapRefType(type);
+            if (auto seqTy = mlir::dyn_cast<fir::SequenceType>(derivedTy))
+              derivedTy = seqTy.getEleTy();
+            mlir::Value zero = fir::ZeroOp::create(builder, loc, derivedTy);
+            fir::StoreOp::create(builder, loc, zero, privVar);
+            return mlir::Value{};
+          };
+        } else {
+          TODO(converter.getCurrentLocation(),
+               "declare reduction on non-simple derived type without "
+               "default initialization or initializer clause");
+        }
+      } else {
+        llvm_unreachable("isSimpleReductionType should have rejected this");
+      }
+    }
     mlir::Type redType =
         isByRef
             ? static_cast<mlir::Type>(fir::ReferenceType::get(reductionType))

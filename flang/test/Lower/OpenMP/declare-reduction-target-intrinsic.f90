@@ -1,0 +1,77 @@
+! RUN: %flang_fc1 -emit-hlfir -fopenmp -fopenmp-is-target-device %s -o - | FileCheck %s
+
+! Test user-defined declare reduction with intrinsic types on target device.
+! These should generate inline constant initialization (no runtime calls),
+! so they work on GPU targets without requiring the device Fortran runtime.
+
+! CHECK-LABEL: omp.declare_reduction @addc : complex<f32> init {
+! CHECK:         %[[Z1:.*]] = arith.constant 0.000000e+00 : f32
+! CHECK:         %[[Z2:.*]] = arith.constant 0.000000e+00 : f32
+! CHECK:         %[[UNDEF:.*]] = fir.undefined complex<f32>
+! CHECK:         %[[INS1:.*]] = fir.insert_value %[[UNDEF]], %[[Z1]], [0 : index]
+! CHECK:         %[[INS2:.*]] = fir.insert_value %[[INS1]], %[[Z2]], [1 : index]
+! CHECK:         omp.yield(%[[INS2]] : complex<f32>)
+! CHECK:       } combiner {
+! CHECK:         fir.addc
+! CHECK:       }
+
+! CHECK-LABEL: omp.declare_reduction @addr : f32 init {
+! CHECK:         %[[FZERO:.*]] = arith.constant 0.000000e+00 : f32
+! CHECK:         omp.yield(%[[FZERO]] : f32)
+! CHECK:       } combiner {
+! CHECK:         arith.addf
+! CHECK:       }
+
+! CHECK-LABEL: omp.declare_reduction @addi : i32 init {
+! CHECK:         %[[IZERO:.*]] = arith.constant 0 : i32
+! CHECK:         omp.yield(%[[IZERO]] : i32)
+! CHECK:       } combiner {
+! CHECK:         arith.addi
+! CHECK:       }
+
+! CHECK: omp.target
+! CHECK:   omp.teams reduction(@addi
+! CHECK:     omp.wsloop reduction(@addi
+
+! CHECK: omp.target
+! CHECK:   omp.teams reduction(@addr
+! CHECK:     omp.wsloop reduction(@addr
+
+! CHECK: omp.target
+! CHECK:   omp.teams reduction(@addc
+! CHECK:     omp.wsloop reduction(@addc
+
+program test_target_named_reduction
+  implicit none
+  integer :: a, i
+  real :: r
+  complex :: c
+
+  !$omp declare reduction(addi: integer: omp_out = omp_out + omp_in)
+  !$omp declare reduction(addr: real: omp_out = omp_out + omp_in)
+  !$omp declare reduction(addc: complex: omp_out = omp_out + omp_in)
+
+  a = 0
+  r = 0.0
+  c = (0.0, 0.0)
+
+  !$omp target teams distribute parallel do reduction(addi: a) map(tofrom: a)
+  do i = 1, 10
+    a = a + i
+  end do
+  !$omp end target teams distribute parallel do
+
+  !$omp target teams distribute parallel do reduction(addr: r) map(tofrom: r)
+  do i = 1, 10
+    r = r + real(i)
+  end do
+  !$omp end target teams distribute parallel do
+
+  !$omp target teams distribute parallel do reduction(addc: c) map(tofrom: c)
+  do i = 1, 10
+    c = c + cmplx(real(i), 0.0)
+  end do
+  !$omp end target teams distribute parallel do
+
+  print *, "Int:", a, " Real:", r, " Complex:", c
+end program
