@@ -1945,7 +1945,7 @@ RegBankLegalizeRules::RegBankLegalizeRules(const GCNSubtarget &_ST,
       .Uni(S32, {{Sgpr32}, {IntrId, Sgpr32}}, hasPST)
       .Uni(S32, {{UniInVgprS32}, {IntrId, Vgpr32}}, !hasPST);
 
-  addRulesForIOpcs({amdgcn_sqrt}, Standard)
+  addRulesForIOpcs({amdgcn_log, amdgcn_rcp, amdgcn_sqrt}, Standard)
       .Div(S16, {{Vgpr16}, {IntrId, Vgpr16}})
       .Uni(S16, {{Sgpr16}, {IntrId, Sgpr16}}, hasPST)
       .Uni(S16, {{UniInVgprS16}, {IntrId, Vgpr16}}, !hasPST)
