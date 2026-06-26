@@ -86,6 +86,8 @@ export LLVM_GENERATOR="Ninja"
 
 export LLVM_ENABLE_PROJECTS="clang;lld"
 
+export CC="${CC:-clang}"
+export CXX="${CXX:-clang++}"
 #
 # Future options
 #

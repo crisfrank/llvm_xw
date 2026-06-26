@@ -80,6 +80,8 @@ configure()
         -S "${SOURCE_DIR}" \
         -B "${BUILD_DIR}" \
         -G "${LLVM_GENERATOR}" \
+        -DCMAKE_C_COMPILER="${CC:-/usr/bin/gcc}" \
+        -DCMAKE_CXX_COMPILER="${CXX:-/usr/bin/g++}" \
         -DCMAKE_BUILD_TYPE="${LLVM_BUILD_TYPE}" \
         -DCMAKE_INSTALL_PREFIX="${INSTALL_DIR}" \
         -DLLVM_ENABLE_PROJECTS="${LLVM_ENABLE_PROJECTS}" \
@@ -108,7 +110,7 @@ install_compiler()
     echo
     echo "==> Install LLVM"
 
-    cmake --install "${BUILD_DIR}"
+    cmake --install "${BUILD_DIR}" --prefix "${INSTALL_DIR}"
 }
 
 ########################################
