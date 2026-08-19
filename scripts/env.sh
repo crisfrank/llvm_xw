@@ -86,6 +86,9 @@ export LLVM_GENERATOR="Ninja"
 
 export LLVM_ENABLE_PROJECTS="clang;lld"
 
+export LLVM_TARGETS_TO_BUILD="${LLVM_TARGETS_TO_BUILD:-X86}"
+export LLVM_EXPERIMENTAL_TARGETS_TO_BUILD="${LLVM_EXPERIMENTAL_TARGETS_TO_BUILD:-XIA}"
+
 export CC="${CC:-clang}"
 export CXX="${CXX:-clang++}"
 #
@@ -99,14 +102,18 @@ export LLVM_ENABLE_ASSERTIONS="ON"
 export LLVM_ENABLE_RTTI="ON"
 
 ########################################
-# Install Directory
+# Build and Install Directories
 ########################################
 
+LLVM_BUILD_DIR="${LLVM_ROOT}/build/${LLVM_BUILD_TYPE,,}"
 LLVM_INSTALL_DIR="${LLVM_ROOT}/install/${LLVM_BUILD_TYPE,,}"
 
+LLVM_BUILD_BIN="${LLVM_BUILD_DIR}/bin"
 LLVM_BIN="${LLVM_INSTALL_DIR}/bin"
 
+export LLVM_BUILD_DIR
 export LLVM_INSTALL_DIR
+export LLVM_BUILD_BIN
 export LLVM_BIN
 
 ########################################
@@ -133,9 +140,10 @@ clean_path()
     for ENTRY in "${PATH_LIST[@]}"
     do
         #
-        # Remove previous LLVM install directories
+        # Remove previous LLVM build/install tool directories
         #
-        if [[ "${ENTRY}" == "${LLVM_ROOT}/install/"* ]]; then
+        if [[ "${ENTRY}" == "${LLVM_ROOT}/install/"* ||
+              "${ENTRY}" == "${LLVM_ROOT}/build/"*/bin ]]; then
             continue
         fi
 
@@ -157,7 +165,9 @@ setup_path()
 {
     clean_path
 
-    export PATH="${LLVM_BIN}:${PATH}"
+    # Prefer installed compiler tools while retaining build-only test tools
+    # such as llvm-lit and FileCheck.
+    export PATH="${LLVM_BIN}:${LLVM_BUILD_BIN}:${PATH}"
 }
 
 ########################################
@@ -179,7 +189,11 @@ print_summary()
     echo
     echo "Project Root  : ${LLVM_ROOT}"
     echo "Source Dir    : ${LLVM_SOURCE_DIR}"
+    echo "Build Dir     : ${LLVM_BUILD_DIR}"
     echo "Install Dir   : ${LLVM_INSTALL_DIR}"
+
+    echo "Core Targets  : ${LLVM_TARGETS_TO_BUILD}"
+    echo "Experimental  : ${LLVM_EXPERIMENTAL_TARGETS_TO_BUILD}"
 
     echo
     echo "Compiler      : ${LLVM_BIN}/clang"

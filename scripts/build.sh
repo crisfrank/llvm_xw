@@ -85,6 +85,8 @@ configure()
         -DCMAKE_BUILD_TYPE="${LLVM_BUILD_TYPE}" \
         -DCMAKE_INSTALL_PREFIX="${INSTALL_DIR}" \
         -DLLVM_ENABLE_PROJECTS="${LLVM_ENABLE_PROJECTS}" \
+        -DLLVM_TARGETS_TO_BUILD="${LLVM_TARGETS_TO_BUILD}" \
+        -DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD="${LLVM_EXPERIMENTAL_TARGETS_TO_BUILD}" \
         -DLLVM_ENABLE_ASSERTIONS="${LLVM_ENABLE_ASSERTIONS}" \
         -DLLVM_ENABLE_RTTI="${LLVM_ENABLE_RTTI}"
 }
@@ -118,7 +120,7 @@ install_compiler()
 ########################################
 
 print_summary()
-{
+{    
     BUILD_TIME=$(date "+%Y-%m-%d %H:%M:%S")
 
     echo
@@ -134,13 +136,15 @@ print_summary()
     echo "Source Dir    : ${SOURCE_DIR}"
     echo "Build Dir     : ${BUILD_DIR}"
     echo "Install Dir   : ${INSTALL_DIR}"
+    echo "Core Targets  : ${LLVM_TARGETS_TO_BUILD}"
+    echo "Experimental  : ${LLVM_EXPERIMENTAL_TARGETS_TO_BUILD}"
     echo
     echo "Clang         : ${INSTALL_DIR}/bin/clang"
     echo "Clang++       : ${INSTALL_DIR}/bin/clang++"
     echo
     echo "Build Time    : ${BUILD_TIME}"
     echo
-    echo "=============================================================="
+    echo "===============================   ==============================="
 }
 
 ########################################

@@ -86,6 +86,7 @@ StringRef Triple::getArchTypeName(ArchType Kind) {
   case wasm64:         return "wasm64";
   case x86:            return "i386";
   case x86_64:         return "x86_64";
+  case xia64:          return "xia64";
   case xcore:          return "xcore";
   case xtensa:         return "xtensa";
   }
@@ -219,6 +220,7 @@ StringRef Triple::getArchTypePrefix(ArchType Kind) {
   case x86:
   case x86_64:      return "x86";
 
+  case xia64:       return "xia";
   case xcore:       return "xcore";
 
   // NVPTX intrinsics are namespaced under nvvm.
@@ -283,6 +285,7 @@ StringRef Triple::getVendorTypeName(VendorType Kind) {
   case SUSE: return "suse";
   case Meta:
     return "meta";
+  case XIA: return "xia";
   }
 
   llvm_unreachable("Invalid VendorType!");
@@ -493,6 +496,7 @@ Triple::ArchType Triple::getArchTypeForLLVMName(StringRef Name) {
       .Case("x86", x86)
       .Case("i386", x86)
       .Case("x86-64", x86_64)
+      .Case("xia64", xia64)
       .Case("xcore", xcore)
       .Case("nvptx", nvptx)
       .Case("nvptx64", nvptx64)
@@ -638,6 +642,7 @@ static Triple::ArchType parseArch(StringRef ArchName) {
           .Cases({"sparcv9", "sparc64"}, Triple::sparcv9)
           .Case("tce", Triple::tce)
           .Case("tcele", Triple::tcele)
+          .Case("xia64", Triple::xia64)
           .Case("xcore", Triple::xcore)
           .Case("nvptx", Triple::nvptx)
           .Case("nvptx64", Triple::nvptx64)
@@ -703,6 +708,7 @@ static Triple::VendorType parseVendor(StringRef VendorName) {
       .Case("oe", Triple::OpenEmbedded)
       .Case("intel", Triple::Intel)
       .Case("meta", Triple::Meta)
+      .Case("xia", Triple::XIA)
       .Default(Triple::UnknownVendor);
 }
 
@@ -1026,6 +1032,7 @@ static Triple::ObjectFormatType getDefaultFormat(const Triple &T) {
   case Triple::tcele:
   case Triple::thumbeb:
   case Triple::ve:
+  case Triple::xia64:
   case Triple::xcore:
   case Triple::xtensa:
     return Triple::ELF;
@@ -1780,6 +1787,7 @@ unsigned Triple::getArchPointerBitWidth(llvm::Triple::ArchType Arch) {
   case llvm::Triple::ve:
   case llvm::Triple::wasm64:
   case llvm::Triple::x86_64:
+  case llvm::Triple::xia64:
     return 64;
   }
   llvm_unreachable("Invalid architecture value");
@@ -1826,6 +1834,7 @@ Triple Triple::get32BitArchVariant() const {
   case Triple::msp430:
   case Triple::systemz:
   case Triple::ve:
+  case Triple::xia64:
     T.setArch(UnknownArch);
     break;
 
@@ -1944,6 +1953,7 @@ Triple Triple::get64BitArchVariant() const {
   case Triple::ve:
   case Triple::wasm64:
   case Triple::x86_64:
+  case Triple::xia64:
     // Already 64-bit.
     break;
 
@@ -2062,6 +2072,7 @@ Triple Triple::getLittleEndianArchVariant() const {
   case Triple::sparcv9:
   case Triple::systemz:
   case Triple::m68k:
+  case Triple::xia64:
 
   // ARM is intentionally unsupported here, changing the architecture would
   // drop any arch suffixes.

@@ -89,6 +89,7 @@ public:
     thumbeb,     // Thumb (big endian): thumbeb
     x86,         // X86: i[3-9]86
     x86_64,      // X86-64: amd64, x86_64
+    xia64,       // XIA64: experimental 64-bit big-endian ISA
     xcore,       // XCore: xcore
     xtensa,      // Tensilica: Xtensa
     nvptx,       // NVPTX: 32-bit
@@ -203,7 +204,8 @@ public:
     OpenEmbedded,
     Intel,
     Meta,
-    LastVendorType = Meta
+    XIA,
+    LastVendorType = XIA
   };
   enum OSType {
     UnknownOS,
